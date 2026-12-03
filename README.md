@@ -67,8 +67,7 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 ### Pertemuan 11 (26 November - 2 Desember 2026)
 
 - Membuat struktur folder, lalu push SRS ke `docs/`
-- Setup database SQL Server dan project backend
-- Membuat endpoint register dan login
+- Menambahkan Acitivity, Flow, Usecase diagram, ERD, dan RAT 
 - Setup project Android (Jetpack Compose dan Navigation Compose)
 
 <!-- Setelah dikerjakan, ubah "rencana" jadi hasil yang sebenarnya, lalu update tabel Status Fitur -->
