@@ -56,7 +56,7 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 
 **Yang dikerjakan:**
 - Menyusun SRS KosKita sesuai template (kebutuhan fungsional dan non-fungsional, antarmuka, model data)
-- Membuat repository 
+- Membuat repository untuk Mobile
 
 **Rencana berikutnya:** Mulai tahap implementasi (database, backend, project Android)
 
