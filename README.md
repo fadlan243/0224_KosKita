@@ -58,7 +58,7 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 - Menyusun SRS KosKita sesuai template (kebutuhan fungsional dan non-fungsional, antarmuka, model data)
 - Membuat repository untuk Mobile
 
-**Rencana berikutnya:** Mulai tahap implementasi (database, backend, project Android)
+**Rencana berikutnya:** Melengkapi SRS KosKita sesuai dengan kebutuhan kelengkapan SRS
 
 <!-- Pastikan isi di atas sesuai kenyataan. Belum ada implementasi kode pada Pertemuan 9 dan 10. -->
 
@@ -69,6 +69,8 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 - Membuat struktur folder, lalu push SRS ke `docs/`
 - Menambahkan Acitivity, Flow, Usecase diagram, ERD, dan RAT 
 - Setup project Android (Jetpack Compose dan Navigation Compose)
+
+**Rencana berikutnya:** Mulai tahap implementasi (database, backend, project Android)
 
 <!-- Setelah dikerjakan, ubah "rencana" jadi hasil yang sebenarnya, lalu update tabel Status Fitur -->
 
