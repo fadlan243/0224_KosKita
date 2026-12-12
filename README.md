@@ -1,4 +1,4 @@
-# KosKita – Aplikasi Manajemen Kos dan Penghuni
+# KosKita – Aplikasi Manajemen Kos dan Penghuni (Android)
 
 Project Akhir **Pengembangan Aplikasi Mobile 2026** – Universitas Muhammadiyah Yogyakarta
 
@@ -15,22 +15,25 @@ KosKita adalah aplikasi mobile berbasis Jetpack Compose untuk membantu pemilik k
 
 ## Teknologi
 
-- **Android:** Kotlin, Jetpack Compose, Navigation Compose, MVVM, Retrofit
-- **Backend:** ASP.NET Core Web API (REST API, JWT)
-- **Database:** MySQL
+- **Bahasa:** Kotlin
+- **UI Framework:** Jetpack Compose (Material 3)
+- **Arsitektur:** MVVM (Model-View-ViewModel)
+- **Navigasi:** Navigation Compose
+- **Networking:** Retrofit + OkHttp + kotlinx.serialization
+- **Dependency Injection:** Hilt
+- **Local Storage:** DataStore Preferences (Token)
 
 ## Status Fitur
 
 Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 
-<!-- Ubah status dan tanggal sesuai yang benar-benar sudah dikerjakan -->
-
 | Fitur | Status | Update terakhir |
 |---|---|---|
-| Login dan Register | ⏳ Belum | - |
-| JWT dan Refresh Token | ⏳ Belum | - |
-| Role-based UI (Pemilik dan Penghuni) | ⏳ Belum | - |
-| Navigasi (Navigation Compose) | ⏳ Belum | - |
+| Setup project, tema, dan dependensi (Hilt, Retrofit, dll) | ✅ Selesai | 13/12/2026 |
+| Login dan Register (UI & API) | ✅ Selesai | 13/12/2026 |
+| JWT dan Refresh Token (penyimpanan token) | ✅ Selesai | 13/12/2026 |
+| Role-based UI (Pemilik dan Penghuni) | ✅ Selesai | 13/12/2026 |
+| Navigasi (Navigation Compose & Bottom Navigation) | ✅ Selesai | 13/12/2026 |
 | CRUDS Kamar | ⏳ Belum | - |
 | CRUDS Penghuni | ⏳ Belum | - |
 | CRUDS Pembayaran | ⏳ Belum | - |
@@ -46,7 +49,7 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 **Yang dikerjakan:**
 - Memilih tema (Bisnis) dan judul project KosKita
 - Menyusun deskripsi singkat project
-- Merancang fitur awal, role pengguna, dan struktur database (daftar tabel dan relasi)
+- Merancang fitur awal, role pengguna, dan struktur database
 
 **Rencana berikutnya:** Menyusun SRS sesuai template
 
@@ -55,49 +58,74 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 ### Pertemuan 10 (19-25 November 2026)
 
 **Yang dikerjakan:**
-- Menyusun SRS KosKita sesuai template (kebutuhan fungsional dan non-fungsional, antarmuka, model data)
+- Menyusun SRS KosKita sesuai template (kebutuhan fungsional, non-fungsional, antarmuka, model data)
 - Membuat repository untuk Mobile
 
 **Rencana berikutnya:** Melengkapi SRS KosKita sesuai dengan kebutuhan kelengkapan SRS
-
-<!-- Pastikan isi di atas sesuai kenyataan. Belum ada implementasi kode pada Pertemuan 9 dan 10. -->
 
 ---
 
 ### Pertemuan 11 (26 November - 2 Desember 2026)
 
+**Yang dikerjakan:**
 - Membuat struktur folder, lalu push SRS ke `docs/`
-- Menambahkan Acitivity, Flow, Usecase diagram, ERD, dan RAT 
+- Menambahkan Activity, Flow, Usecase diagram, ERD, dan RAT 
 - Setup project Android (Jetpack Compose dan Navigation Compose)
 
 **Rencana berikutnya:** Mulai tahap implementasi (database, backend, project Android)
 
-<!-- Setelah dikerjakan, ubah "rencana" jadi hasil yang sebenarnya, lalu update tabel Status Fitur -->
+---
+
+### Pertemuan 12 (3-9 Desember 2026)
+
+**Yang dikerjakan:**
+- Implementasi desain UI (Tema, Warna, Tipografi) di Jetpack Compose
+- Setup struktur folder MVVM, Hilt, dan Retrofit API Client
+- Implementasi DataStore untuk penyimpanan token lokal
+
+**Rencana berikutnya:** Implementasi halaman Login dan Register
+
+---
+
+### Pertemuan 13 (10-16 Desember 2026)
+
+**Yang dikerjakan:**
+- Implementasi UI Login dan Register (Jetpack Compose)
+- Integrasi API Login dari Backend menggunakan Retrofit
+- Menyimpan Access Token dan Refresh Token ke DataStore
+- Setup Auth Interceptor untuk menyisipkan token ke header
+- Implementasi Navigasi (Navigation Compose) dan Bottom Navigation (Beranda, Profil)
+- Implementasi Role-based UI sederhana (membedakan tampilan Pemilik dan Penghuni)
+
+**Rencana berikutnya:** Implementasi fitur CRUDS Kamar di Android
 
 ## Struktur Folder
 
-```
-0224_KosKita/
-├── docs/            (SRS dan dokumen pendukung)
-├── backend/         (ASP.NET Core Web API)
-├── android/         (project Jetpack Compose)
-└── README.md
-```
+```text
+app/src/main/java/com/example/koskita/
+├── data/
+│   ├── local/          (TokenManager, DataStore)
+│   ├── remote/         (ApiService, DTO)
+│   └── repository/     (AuthRepository, dll)
+├── di/                 (Hilt Modules - AppModule)
+├── ui/
+│   ├── navigation/     (Navigation, BottomNav)
+│   ├── screen/         (auth, home, dll)
+│   └── theme/          (Color, Type, Theme)
+├── MainActivity.kt
+└── KosKitaApplication.kt
 
-<!-- Sesuaikan dengan struktur repo yang sebenarnya -->
+Cara Menjalankan
+Clone repo: git clone https://github.com/fadlan243/0224_KosKita.git
 
-## Cara Menjalankan
+Buka folder project di Android Studio.
 
-**Backend**
-1. Buat database SQL Server dan jalankan script tabel (isi lokasi script)
-2. Atur connection string di `appsettings.json`
-3. Jalankan backend dengan `dotnet run`
+Pastikan Backend sudah berjalan (lihat repo 0224_API_KosKita).
 
-**Android**
-1. Buka folder `android` di Android Studio
-2. Atur alamat API (BASE_URL) sesuai alamat backend
-3. Jalankan di emulator atau HP
+Sesuaikan BASE_URL di di/AppModule.kt:
 
-## Dokumen
+Emulator: http://10.0.2.2:5204/
 
-- SRS: `docs/` (isi nama file)
+HP Fisik: http://<IP_LAN_KAMU>:5204/
+
+Jalankan aplikasi di Emulator atau HP fisik.
