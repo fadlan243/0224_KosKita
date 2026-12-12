@@ -114,18 +114,17 @@ app/src/main/java/com/example/koskita/
 │   └── theme/          (Color, Type, Theme)
 ├── MainActivity.kt
 └── KosKitaApplication.kt
+```
 
-Cara Menjalankan
-Clone repo: git clone https://github.com/fadlan243/0224_KosKita.git
 
-Buka folder project di Android Studio.
+## Cara Menjalankan
 
-Pastikan Backend sudah berjalan (lihat repo 0224_API_KosKita).
+**Backend**
+1. Buat database SQL Server dan jalankan script tabel (isi lokasi script)
+2. Atur connection string di `appsettings.json`
+3. Jalankan backend dengan `dotnet run`
 
-Sesuaikan BASE_URL di di/AppModule.kt:
-
-Emulator: http://10.0.2.2:5204/
-
-HP Fisik: http://<IP_LAN_KAMU>:5204/
-
-Jalankan aplikasi di Emulator atau HP fisik.
+**Android**
+1. Buka folder `android` di Android Studio
+2. Atur alamat API (BASE_URL) sesuai alamat backend
+3. Jalankan di emulator atau HP
