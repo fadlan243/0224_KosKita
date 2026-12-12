@@ -16,6 +16,8 @@ import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
+import okhttp3.Interceptor
+import okhttp3.Response
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -40,11 +42,28 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(): OkHttpClient {
+    fun provideOkHttpClient(tokenManager: TokenManager): OkHttpClient {
+        // Interceptor untuk menyisipkan token JWT ke setiap request
+        val authInterceptor = Interceptor { chain ->
+            val request = chain.request()
+            val token = kotlinx.coroutines.runBlocking { tokenManager.getAccessToken() }
+
+            val newRequest = if (token != null) {
+                request.newBuilder()
+                    .header("Authorization", "Bearer $token")
+                    .build()
+            } else {
+                request
+            }
+            chain.proceed(newRequest)
+        }
+
         val logging = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BODY
         }
+
         return OkHttpClient.Builder()
+            .addInterceptor(authInterceptor) // Tambahkan interceptor JWT
             .addInterceptor(logging)
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
