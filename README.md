@@ -34,18 +34,17 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 | JWT dan Refresh Token (penyimpanan token) | ✅ Selesai | 13/12/2026 |
 | Role-based UI (Pemilik dan Penghuni) | ✅ Selesai | 13/12/2026 |
 | Navigasi (Navigation Compose & Bottom Navigation) | ✅ Selesai | 13/12/2026 |
+| CRUDS Penghuni (List & Hapus) | ✅ Selesai | 13/12/2026 |
+| CRUDS Pembayaran (List, Upload Bukti, Verifikasi) | ✅ Selesai | 13/12/2026 |
 | CRUDS Kamar | ⏳ Belum | - |
-| CRUDS Penghuni | ⏳ Belum | - |
-| CRUDS Pembayaran | ⏳ Belum | - |
 | CRUDS Keluhan | ⏳ Belum | - |
 | CRUDS Pengumuman | ⏳ Belum | - |
 | Dashboard | ⏳ Belum | - |
-| File Storage (foto kamar dan bukti transfer) | ⏳ Belum | - |
+| File Storage (foto kamar) | ⏳ Belum | - |
 
 ## Progress Mingguan
 
 ### Pertemuan 9 (12-18 November 2026)
-
 **Yang dikerjakan:**
 - Memilih tema (Bisnis) dan judul project KosKita
 - Menyusun deskripsi singkat project
@@ -56,75 +55,79 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 ---
 
 ### Pertemuan 10 (19-25 November 2026)
-
 **Yang dikerjakan:**
-- Menyusun SRS KosKita sesuai template (kebutuhan fungsional, non-fungsional, antarmuka, model data)
+- Menyusun SRS KosKita sesuai template
 - Membuat repository untuk Mobile
 
-**Rencana berikutnya:** Melengkapi SRS KosKita sesuai dengan kebutuhan kelengkapan SRS
+**Rencana berikutnya:** Melengkapi SRS KosKita
 
 ---
 
 ### Pertemuan 11 (26 November - 2 Desember 2026)
-
 **Yang dikerjakan:**
-- Membuat struktur folder, lalu push SRS ke `docs/`
+- Membuat struktur folder, push SRS ke `docs/`
 - Menambahkan Activity, Flow, Usecase diagram, ERD, dan RAT 
 - Setup project Android (Jetpack Compose dan Navigation Compose)
 
-**Rencana berikutnya:** Mulai tahap implementasi (database, backend, project Android)
+**Rencana berikutnya:** Mulai tahap implementasi Android
 
 ---
 
 ### Pertemuan 12 (3-9 Desember 2026)
-
 **Yang dikerjakan:**
 - Implementasi desain UI (Tema, Warna, Tipografi) di Jetpack Compose
 - Setup struktur folder MVVM, Hilt, dan Retrofit API Client
 - Implementasi DataStore untuk penyimpanan token lokal
 
-**Rencana berikutnya:** Implementasi halaman Login dan Register
+**Rencana berikutnya:** Implementasi halaman Login
 
 ---
 
 ### Pertemuan 13 (10-16 Desember 2026)
-
 **Yang dikerjakan:**
-- Implementasi UI Login dan Register (Jetpack Compose)
-- Integrasi API Login dari Backend menggunakan Retrofit
-- Menyimpan Access Token dan Refresh Token ke DataStore
+- Implementasi UI Login dan integrasi API Auth (JWT)
 - Setup Auth Interceptor untuk menyisipkan token ke header
-- Implementasi Navigasi (Navigation Compose) dan Bottom Navigation (Beranda, Profil)
-- Implementasi Role-based UI sederhana (membedakan tampilan Pemilik dan Penghuni)
+- Implementasi Navigation Compose dan Bottom Navigation (Beranda, Penghuni, Pembayaran, Profil)
+- Implementasi Role-based UI (Pemilik vs Penghuni)
+- Implementasi UI List Penghuni dan fitur Hapus Penghuni (khusus Pemilik)
+- Implementasi UI List Pembayaran
+- Implementasi fitur Upload Bukti Transfer (khusus Penghuni)
+- Implementasi fitur Verifikasi Pembayaran (khusus Pemilik)
 
-**Rencana berikutnya:** Implementasi fitur CRUDS Kamar di Android
+**Rencana berikutnya:** Implementasi CRUDS Kamar di Android
 
 ## Struktur Folder
 
 ```text
 app/src/main/java/com/example/koskita/
 ├── data/
-│   ├── local/          (TokenManager, DataStore)
+│   ├── local/          (TokenManager - DataStore)
 │   ├── remote/         (ApiService, DTO)
-│   └── repository/     (AuthRepository, dll)
+│   └── repository/     (PenghuniRepository, PembayaranRepository, dll)
 ├── di/                 (Hilt Modules - AppModule)
 ├── ui/
 │   ├── navigation/     (Navigation, BottomNav)
-│   ├── screen/         (auth, home, dll)
+│   ├── screen/         (auth, home, penghuni, pembayaran)
 │   └── theme/          (Color, Type, Theme)
 ├── MainActivity.kt
 └── KosKitaApplication.kt
 ```
 
-
 ## Cara Menjalankan
 
-**Backend**
-1. Buat database SQL Server dan jalankan script tabel (isi lokasi script)
-2. Atur connection string di `appsettings.json`
-3. Jalankan backend dengan `dotnet run`
+Clone repo: git clone https://github.com/fadlan243/0224_KosKita.git
 
-**Android**
-1. Buka folder `android` di Android Studio
-2. Atur alamat API (BASE_URL) sesuai alamat backend
-3. Jalankan di emulator atau HP
+Buka folder project di Android Studio.
+
+Pastikan Backend sudah berjalan (lihat repo 0224_API_KosKita).
+
+Sesuaikan BASE_URL di di/AppModule.kt:
+
+Emulator: http://10.0.2.2:5204/
+
+HP Fisik: http://<IP_LAN_KAMU>:5204/
+
+Jalankan aplikasi di Emulator atau HP fisik.
+
+Login sebagai Pemilik (owner@koskita.local / Owner123!) atau Penghuni (andi@koskita.local / Andi123!).
+
