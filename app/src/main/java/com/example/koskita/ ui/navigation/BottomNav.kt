@@ -25,6 +25,7 @@ import com.example.koskita.ui.screen.home.HomeScreen
 import com.example.koskita.ui.screen.penghuni.PenghuniScreen
 import com.example.koskita.ui.screen.pembayaran.PembayaranScreen
 import androidx.compose.ui.unit.dp
+import com.example.koskita.ui.screen.kamar.KamarScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,7 +37,8 @@ fun MainScreenPemilik(role: String, onLogout: () -> Unit) {
         BottomNavItem("Beranda", Icons.Default.Home, "beranda"),
         BottomNavItem("Penghuni", Icons.Default.List, "penghuni"),
         BottomNavItem("Profil", Icons.Default.Person, "profil"),
-        BottomNavItem("Pembayaran", Icons.Default.Payment, "pembayaran")
+        BottomNavItem("Pembayaran", Icons.Default.Payment, "pembayaran"),
+        BottomNavItem("Kamar", Icons.Default.Home, "kamar"),
     )
 
     Scaffold(
@@ -91,6 +93,10 @@ fun MainScreenPemilik(role: String, onLogout: () -> Unit) {
 
             composable("pembayaran") {
                 PembayaranScreen()
+            }
+
+            composable("kamar") {
+                KamarScreen()
             }
         }
     }
