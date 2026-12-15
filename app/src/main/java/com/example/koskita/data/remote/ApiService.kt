@@ -2,6 +2,8 @@ package com.example.koskita.data.remote
 
 import com.example.koskita.data.remote.dto.AuthResponse
 import com.example.koskita.data.remote.dto.GenerateTagihanRequest
+import com.example.koskita.data.remote.dto.KamarRequest
+import com.example.koskita.data.remote.dto.KamarResponse
 import com.example.koskita.data.remote.dto.LoginRequest
 import com.example.koskita.data.remote.dto.PembayaranResponse
 import com.example.koskita.data.remote.dto.PenghuniRequest
@@ -17,6 +19,7 @@ import retrofit2.http.Path
 import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.PATCH
+import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Query
 
@@ -66,5 +69,27 @@ interface ApiService {
     suspend fun verifyPembayaran(
         @Path("id") id: Int,
         @Body request: VerifyRequest
+    ): Response<Unit>
+
+    // Kamar
+    @GET("api/kamar")
+    suspend fun getKamar(
+        @Query("search") search: String? = null
+    ): Response<List<KamarResponse>>
+
+    @POST("api/kamar")
+    suspend fun createKamar(
+        @Body request: KamarRequest
+    ): Response<KamarResponse>
+
+    @PUT("api/kamar/{id}")
+    suspend fun updateKamar(
+        @Path("id") id: Int,
+        @Body request: KamarRequest
+    ): Response<KamarResponse>
+
+    @DELETE("api/kamar/{id}")
+    suspend fun deleteKamar(
+        @Path("id") id: Int
     ): Response<Unit>
 }
