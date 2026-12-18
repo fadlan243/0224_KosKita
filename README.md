@@ -84,17 +84,15 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 ---
 
 ### Pertemuan 13 (10-16 Desember 2026)
-**Yang dikerjakan:**
-- Implementasi UI Login dan integrasi API Auth (JWT)
-- Setup Auth Interceptor untuk menyisipkan token ke header
-- Implementasi Navigation Compose dan Bottom Navigation (Beranda, Penghuni, Pembayaran, Profil)
-- Implementasi Role-based UI (Pemilik vs Penghuni)
-- Implementasi UI List Penghuni dan fitur Hapus Penghuni (khusus Pemilik)
-- Implementasi UI List Pembayaran
-- Implementasi fitur Upload Bukti Transfer (khusus Penghuni)
-- Implementasi fitur Verifikasi Pembayaran (khusus Pemilik)
 
-**Rencana berikutnya:** Implementasi CRUDS Kamar di Android
+**Yang dikerjakan:**
+- Setup project Android dengan Hilt, Retrofit, TokenManager
+- Implementasi ApiService, DTO, Repository untuk Auth, Kamar, Penghuni, Pembayaran
+- Implementasi UI Login, Home, Kamar, Penghuni, Pembayaran
+- Implementasi Bottom Navigation (5 menu)
+- Setup Navigation Compose
+
+**Rencana berikutnya:** Lengkapi Android — Keluhan, Pengumuman, Dashboard, Profil
 
 ## Struktur Folder
 
