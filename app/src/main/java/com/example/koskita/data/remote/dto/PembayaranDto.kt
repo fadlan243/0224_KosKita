@@ -26,3 +26,10 @@ data class GenerateTagihanRequest(
 data class VerifyRequest(
     val approve: Boolean
 )
+
+@Serializable
+data class UpdatePembayaranRequest(
+    val bulan: Int,
+    val tahun: Int,
+    val jumlah: Double
+)
