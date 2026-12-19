@@ -3,11 +3,11 @@ package com.example.koskita.ui.screen.penghuni
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.koskita.data.remote.dto.PenghuniResponse
-import com.example.koskita.data.repository.PenghuniRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import com.example.koskita.data.repository.PenghuniRepository
 import javax.inject.Inject
 
 data class PenghuniUiState(

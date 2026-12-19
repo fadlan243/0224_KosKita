@@ -9,11 +9,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import dagger.hilt.android.qualifiers.ApplicationContext
 
+// ⚠️ INI HARUS DI LUAR CLASS (di level file)
 private val Context.dataStore by preferencesDataStore(name = "koskita_prefs")
 
 @Singleton
-class TokenManager @Inject constructor(private val context: Context) {
+class TokenManager @Inject constructor(@ApplicationContext private val context: Context) {
 
     private object Keys {
         val ACCESS_TOKEN = stringPreferencesKey("access_token")

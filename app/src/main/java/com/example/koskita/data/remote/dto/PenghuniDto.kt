@@ -25,3 +25,15 @@ data class PenghuniRequest(
     val password: String,
     val tanggalMasuk: String
 )
+
+@Serializable
+data class EditPenghuniRequest(
+    val namaLengkap: String? = null,
+    val noHp: String? = null
+)
+
+@Serializable
+data class PindahKamarRequest(val kamarId: Int)
+
+@Serializable
+data class TandaiKeluarRequest(val tanggalKeluar: String? = null)
