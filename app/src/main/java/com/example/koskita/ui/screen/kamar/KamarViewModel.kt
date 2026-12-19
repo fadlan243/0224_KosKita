@@ -16,7 +16,8 @@ import javax.inject.Inject
 data class KamarUiState(
     val isLoading: Boolean = false,
     val data: List<KamarResponse> = emptyList(),
-    val error: String? = null,
+    val error: String? = null, // Error untuk load (menutupi layar)
+    val actionError: String? = null, // Error untuk aksi (Snackbar)
     val userRole: String = ""
 )
 
@@ -77,12 +78,12 @@ class KamarViewModel @Inject constructor(
             repository.deleteKamar(id)
                 .onSuccess { loadKamar() }
                 .onFailure { e ->
-                    _state.value = _state.value.copy(error = e.message)
+                    _state.value = _state.value.copy(actionError = e.message)
                 }
         }
     }
 
-    fun clearError() {
-        _state.value = _state.value.copy(error = null)
+    fun clearActionError() {
+        _state.value = _state.value.copy(actionError = null)
     }
 }
