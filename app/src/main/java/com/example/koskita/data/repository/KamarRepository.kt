@@ -36,6 +36,9 @@ class KamarRepository @Inject constructor(
 
     suspend fun deleteKamar(id: Int): Result<Unit> = runCatching {
         val response = apiService.deleteKamar(id)
-        if (!response.isSuccessful) throw Exception("Gagal menghapus kamar (${response.code()})")
+        if (!response.isSuccessful) {
+            val msg = response.errorBody()?.string() ?: "Gagal menghapus kamar"
+            throw Exception("Kamar tidak bisa dihapus karena masih memiliki riwayat penghuni")
+        }
     }
 }
