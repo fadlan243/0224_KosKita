@@ -36,11 +36,11 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 | Navigasi (Navigation Compose & Bottom Navigation) | ✅ Selesai | 13/12/2026 |
 | CRUDS Penghuni (List & Hapus) | ✅ Selesai | 13/12/2026 |
 | CRUDS Pembayaran (List, Upload Bukti, Verifikasi) | ✅ Selesai | 13/12/2026 |
-| CRUDS Kamar | ⏳ Belum | - |
-| CRUDS Keluhan | ⏳ Belum | - |
-| CRUDS Pengumuman | ⏳ Belum | - |
-| Dashboard | ⏳ Belum | - |
-| File Storage (foto kamar) | ⏳ Belum | - |
+| CRUDS Kamar | 🚧 Sedang dikerjakan | - |
+| CRUDS Keluhan | 🚧 Sedang dikerjakan | - |
+| CRUDS Pengumuman | 🚧 Sedang dikerjakan | - |
+| Dashboard | 🚧 Sedang dikerjakan | - |
+| File Storage (foto kamar) | 🚧 Sedang dikerjakan | - |
 
 ## Progress Mingguan
 
