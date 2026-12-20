@@ -57,7 +57,7 @@ class KamarViewModel @Inject constructor(
             repository.createKamar(request)
                 .onSuccess { loadKamar() }
                 .onFailure { e ->
-                    _state.value = _state.value.copy(isLoading = false, error = e.message)
+                    _state.value = _state.value.copy(isLoading = false, actionError = e.message)
                 }
         }
     }
@@ -68,7 +68,7 @@ class KamarViewModel @Inject constructor(
             repository.updateKamar(id, request)
                 .onSuccess { loadKamar() }
                 .onFailure { e ->
-                    _state.value = _state.value.copy(isLoading = false, error = e.message)
+                    _state.value = _state.value.copy(isLoading = false, actionError = e.message)
                 }
         }
     }
