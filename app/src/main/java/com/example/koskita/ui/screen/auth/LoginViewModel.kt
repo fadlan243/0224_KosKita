@@ -32,19 +32,38 @@ class LoginViewModel @Inject constructor(
     fun onEmailChange(email: String) { _state.value = _state.value.copy(email = email, error = null) }
     fun onPasswordChange(password: String) { _state.value = _state.value.copy(password = password, error = null) }
 
+
     fun login() {
         val currentState = _state.value
+
         if (currentState.email.isBlank() || currentState.password.isBlank()) {
-            _state.value = currentState.copy(error = "Email dan password tidak boleh kosong")
+            _state.value = currentState.copy(
+                error = "Email dan password tidak boleh kosong"
+            )
             return
         }
 
+        // Cegah request ganda
+        if (currentState.isLoading) return
+
         viewModelScope.launch {
-            _state.value = currentState.copy(isLoading = true, error = null)
+            // Aktifkan loading setiap kali tombol ditekan
+            _state.value = _state.value.copy(
+                isLoading = true,
+                error = null
+            )
+
             try {
-                val response = apiService.login(LoginRequest(currentState.email, currentState.password))
+                val response = apiService.login(
+                    LoginRequest(
+                        currentState.email.trim(),
+                        currentState.password
+                    )
+                )
+
                 if (response.isSuccessful && response.body() != null) {
                     val data = response.body()!!
+
                     tokenManager.saveSession(
                         access = data.accessToken,
                         refresh = data.refreshToken,
@@ -52,12 +71,28 @@ class LoginViewModel @Inject constructor(
                         userId = data.userId,
                         nama = data.nama
                     )
-                    _state.value = _state.value.copy(isLoading = false, loginSuccess = true, role = data.role)
+
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        loginSuccess = true,
+                        role = data.role,
+                        error = null
+                    )
                 } else {
-                    _state.value = _state.value.copy(isLoading = false, error = "Email atau password salah")
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        error = when (response.code()) {
+                            401 -> "Email atau password salah"
+                            else -> "Login gagal. Silakan coba kembali."
+                        }
+                    )
                 }
+
             } catch (e: Exception) {
-                _state.value = _state.value.copy(isLoading = false, error = "Gagal terhubung ke server: ${e.message}")
+                _state.value = _state.value.copy(
+                    isLoading = false,
+                    error = "Tidak dapat terhubung ke server. Periksa koneksi internet."
+                )
             }
         }
     }
