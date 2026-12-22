@@ -16,6 +16,10 @@ import com.example.koskita.data.remote.dto.DashboardPenghuniResponse
 import com.example.koskita.data.remote.dto.PengumumanResponse
 import java.text.NumberFormat
 import java.util.Locale
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 
 @Composable
 fun HomeScreen(
@@ -100,6 +104,24 @@ private fun OwnerDashboardSection(d: DashboardOwnerResponse) {
     Row(Modifier.fillMaxWidth()) {
         InfoCard("Keluhan Baru", d.keluhanBaru.toString(), Modifier.weight(1f))
     }
+
+    Spacer(Modifier.height(16.dp))
+    BarChartCard(
+        title = "Status Kamar",
+        bars = listOf(
+            Triple("Terisi", d.terisi, MaterialTheme.colorScheme.primary),
+            Triple("Kosong", d.kosong, MaterialTheme.colorScheme.tertiary),
+            Triple("Nonaktif", (d.totalKamar - d.terisi - d.kosong).coerceAtLeast(0), MaterialTheme.colorScheme.outline)
+        )
+    )
+    Spacer(Modifier.height(8.dp))
+    BarChartCard(
+        title = "Status Pembayaran",
+        bars = listOf(
+            Triple("Belum", d.belum, MaterialTheme.colorScheme.error),
+            Triple("Menunggu", d.menunggu, MaterialTheme.colorScheme.tertiary)
+        )
+    )
 }
 
 @Composable
@@ -220,4 +242,32 @@ private fun InfoCard(label: String, value: String, modifier: Modifier = Modifier
 
 private fun formatRp(amount: Double): String {
     return NumberFormat.getNumberInstance(Locale("id", "ID")).format(amount)
+}
+
+@Composable
+private fun BarChartCard(title: String, bars: List<Triple<String, Int, Color>>) {
+    val max = (bars.maxOfOrNull { it.second } ?: 0).coerceAtLeast(1)
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(12.dp))
+            bars.forEach { (label, value, color) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, modifier = Modifier.width(72.dp), style = MaterialTheme.typography.bodySmall)
+                    Box(modifier = Modifier.weight(1f)) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth((value.toFloat() / max).coerceAtLeast(0.02f))
+                                .height(18.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(color)
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(value.toString(), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
 }
