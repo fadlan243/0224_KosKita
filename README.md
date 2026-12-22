@@ -7,21 +7,41 @@ Project Akhir **Pengembangan Aplikasi Mobile 2026** – Universitas Muhammadiyah
 | Nama | Fadlan Nasrizal Parma |
 | NIM | 20240140224 |
 | Repository | `0224_KosKita` |
+| Backend | [`0224_API_KosKita`](https://github.com/fadlan243/0224_API_KosKita) |
 | Tema | Bisnis |
 
 ## Deskripsi
 
-KosKita adalah aplikasi mobile berbasis Jetpack Compose untuk membantu pemilik kos mengelola kamar, data penghuni, pencatatan pembayaran sewa bulanan, keluhan penghuni, dan pengumuman dalam satu aplikasi. Penghuni bisa melihat tagihan, mengunggah bukti transfer, dan mengirim keluhan, sedangkan pemilik kos bisa memverifikasi pembayaran dan memantau status kamar. Pembayaran dilakukan manual di luar aplikasi, jadi aplikasi hanya mencatat dan memverifikasi.
+KosKita adalah aplikasi mobile berbasis Jetpack Compose untuk membantu pemilik kos mengelola kamar, data penghuni, pencatatan pembayaran sewa bulanan, keluhan penghuni, dan pengumuman dalam satu aplikasi.
+
+Penghuni dapat melihat kamar, tagihan, dan pengumuman, mengunggah bukti transfer, serta mengirim keluhan. Pemilik kos dapat mengelola kamar dan penghuni, memverifikasi pembayaran, menanggapi keluhan, dan memantau ringkasan kos lewat dashboard. Pembayaran dilakukan manual di luar aplikasi, sehingga aplikasi hanya mencatat dan memverifikasi.
+
+## Fitur Berdasarkan Role
+
+**Pemilik**
+- Dashboard ringkasan (kamar, penghuni, pembayaran, keluhan)
+- Kelola kamar: lihat, tambah, ubah, hapus, dan cari
+- Kelola penghuni: lihat, cari, tambah, dan hapus
+- Pembayaran: lihat tagihan, buat tagihan bulanan, verifikasi atau tolak bukti transfer
+- Keluhan: lihat, cari, tanggapi, dan hapus
+- Pengumuman: buat, ubah, hapus, dan cari
+
+**Penghuni**
+- Beranda: kamar saya, tagihan bulan ini, dan pengumuman terbaru
+- Lihat daftar kamar dan pengumuman
+- Pembayaran: lihat tagihan dan unggah bukti transfer
+- Keluhan: kirim, ubah (saat status Baru), cari, dan hapus keluhan sendiri
 
 ## Teknologi
 
 - **Bahasa:** Kotlin
 - **UI Framework:** Jetpack Compose (Material 3)
 - **Arsitektur:** MVVM (Model-View-ViewModel)
-- **Navigasi:** Navigation Compose
+- **Navigasi:** Navigation Compose (Bottom Navigation berbasis role)
 - **Networking:** Retrofit + OkHttp + kotlinx.serialization
-- **Dependency Injection:** Hilt
-- **Local Storage:** DataStore Preferences (Token)
+- **Dependency Injection:** Hilt (KSP)
+- **Local Storage:** DataStore Preferences (token dan data sesi)
+- **Autentikasi:** JWT (Access Token + Refresh Token), token disisipkan lewat OkHttp Interceptor
 
 ## Status Fitur
 
@@ -30,17 +50,19 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 | Fitur | Status | Update terakhir |
 |---|---|---|
 | Setup project, tema, dan dependensi (Hilt, Retrofit, dll) | ✅ Selesai | 13/12/2026 |
-| Login dan Register (UI & API) | ✅ Selesai | 13/12/2026 |
-| JWT dan Refresh Token (penyimpanan token) | ✅ Selesai | 13/12/2026 |
+| Login dan Register (UI & API) | ✅ Selesai | 22/12/2026 |
+| JWT: penyimpanan token dan penyisipan token di setiap request | ✅ Selesai | 22/12/2026 |
+| JWT: refresh token otomatis dan logout ke server | ⏳ Belum | - |
 | Role-based UI (Pemilik dan Penghuni) | ✅ Selesai | 13/12/2026 |
-| Navigasi (Navigation Compose & Bottom Navigation) | ✅ Selesai | 13/12/2026 |
-| CRUDS Penghuni (List & Hapus) | ✅ Selesai | 13/12/2026 |
-| CRUDS Pembayaran (List, Upload Bukti, Verifikasi) | ✅ Selesai | 13/12/2026 |
-| CRUDS Kamar | 🚧 Sedang dikerjakan | - |
-| CRUDS Keluhan | 🚧 Sedang dikerjakan | - |
-| CRUDS Pengumuman | 🚧 Sedang dikerjakan | - |
-| Dashboard | 🚧 Sedang dikerjakan | - |
-| File Storage (foto kamar) | 🚧 Sedang dikerjakan | - |
+| Navigasi (Navigation Compose & Bottom Navigation) | ✅ Selesai | 22/12/2026 |
+| CRUDS Kamar (list, tambah, ubah, hapus, search) | ✅ Selesai | 22/12/2026 |
+| CRUDS Penghuni (list, search, tambah, hapus) | 🚧 Pindah kamar, tandai keluar, dan ubah data belum | 22/12/2026 |
+| CRUDS Pembayaran (list, buat tagihan bulanan, upload bukti, verifikasi) | 🚧 Edit, hapus, dan search tagihan belum | 22/12/2026 |
+| CRUDS Keluhan | ✅ Selesai | 22/12/2026 |
+| CRUDS Pengumuman | ✅ Selesai | 22/12/2026 |
+| Dashboard Pemilik dan Penghuni | ✅ Selesai | 22/12/2026 |
+| Profil | 🚧 Tampilan dasar, data lengkap belum | 22/12/2026 |
+| File Storage (foto kamar) | ⏳ Belum | - |
 
 ## Progress Mingguan
 
@@ -66,7 +88,7 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 ### Pertemuan 11 (26 November - 2 Desember 2026)
 **Yang dikerjakan:**
 - Membuat struktur folder, push SRS ke `docs/`
-- Menambahkan Activity, Flow, Usecase diagram, ERD, dan RAT 
+- Menambahkan Activity, Flow, Usecase diagram, ERD, dan RAT
 - Setup project Android (Jetpack Compose dan Navigation Compose)
 
 **Rencana berikutnya:** Mulai tahap implementasi Android
@@ -84,7 +106,6 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 ---
 
 ### Pertemuan 13 (10-16 Desember 2026)
-
 **Yang dikerjakan:**
 - Setup project Android dengan Hilt, Retrofit, TokenManager
 - Implementasi ApiService, DTO, Repository untuk Auth, Kamar, Penghuni, Pembayaran
@@ -92,7 +113,25 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 - Implementasi Bottom Navigation (5 menu)
 - Setup Navigation Compose
 
-**Rencana berikutnya:** Lengkapi Android — Keluhan, Pengumuman, Dashboard, Profil
+**Rencana berikutnya:** Lengkapi Android: Keluhan, Pengumuman, Dashboard, Profil
+
+---
+
+### Pertemuan 14 (17-23 Desember 2026)
+**Yang dikerjakan:**
+- Implementasi layar dan ViewModel Keluhan (kirim, ubah, tanggapi, hapus, cari)
+- Implementasi layar dan ViewModel Pengumuman (buat, ubah, hapus, cari)
+- Implementasi Dashboard Pemilik dan Penghuni di halaman Beranda
+- Implementasi halaman Register dan Profil dasar
+- Memperluas Bottom Navigation menjadi 7 menu untuk Pemilik dan 6 menu untuk Penghuni
+- Menambahkan search pada Kamar dan Penghuni, serta form tambah penghuni (pilih akun dan kamar Kosong)
+- Menambahkan upload bukti transfer pada halaman Pembayaran
+- Menampilkan pesan error asli dari backend di layar
+- Memperbaiki error build Hilt/KSP (binding ganda, import yang hilang) dan menyatukan konfigurasi jaringan di `AppModule`
+- Menguji alur Pemilik dan Penghuni di emulator bersama backend
+- Memeriksa kesesuaian aplikasi dengan SRS dan menyusun daftar kekurangan
+
+**Rencana berikutnya:** Melengkapi fitur sesuai SRS: refresh token otomatis dan logout ke server, pindah kamar dan tandai keluar penghuni, buat/ubah/hapus/search tagihan, filter status kamar, foto kamar, profil lengkap, dan dialog konfirmasi hapus
 
 ## Struktur Folder
 
@@ -100,12 +139,13 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 app/src/main/java/com/example/koskita/
 ├── data/
 │   ├── local/          (TokenManager - DataStore)
-│   ├── remote/         (ApiService, DTO)
-│   └── repository/     (PenghuniRepository, PembayaranRepository, dll)
-├── di/                 (Hilt Modules - AppModule)
+│   ├── remote/         (ApiService, ErrorUtils, dto/)
+│   └── repository/     (Dashboard, Kamar, Keluhan, Pembayaran, Penghuni, Pengumuman)
+├── di/                 (AppModul.kt - Hilt module: Json, OkHttp, Retrofit, ApiService)
 ├── ui/
 │   ├── navigation/     (Navigation, BottomNav)
-│   ├── screen/         (auth, home, penghuni, pembayaran)
+│   ├── screen/         (auth, home, kamar, penghuni, pembayaran,
+│   │                    keluhan, pengumuman, profil)
 │   └── theme/          (Color, Type, Theme)
 ├── MainActivity.kt
 └── KosKitaApplication.kt
@@ -113,19 +153,28 @@ app/src/main/java/com/example/koskita/
 
 ## Cara Menjalankan
 
-Clone repo: git clone https://github.com/fadlan243/0224_KosKita.git
+1. Clone repo:
+   ```bash
+   git clone https://github.com/fadlan243/0224_KosKita.git
+   ```
+2. Buka folder `Mobile` di Android Studio, lalu tunggu Gradle Sync selesai.
+3. Pastikan backend sudah berjalan (lihat repo [`0224_API_KosKita`](https://github.com/fadlan243/0224_API_KosKita)).
+4. Sesuaikan `BASE_URL` di `di/AppModul.kt`:
+   - Emulator: `http://10.0.2.2:5204/`
+   - HP fisik: `http://<IP_LAN_KAMU>:5204/`
+5. Jalankan aplikasi di Emulator atau HP fisik.
 
-Buka folder project di Android Studio.
+Untuk menguji upload gambar di emulator, seret file JPG atau PNG ke jendela emulator, atau jalankan `adb push foto.jpg /sdcard/Pictures/`.
 
-Pastikan Backend sudah berjalan (lihat repo 0224_API_KosKita).
+## Akun Uji
 
-Sesuaikan BASE_URL di di/AppModule.kt:
+| Role | Email | Password |
+|---|---|---|
+| Pemilik | `owner@koskita.local` | `Owner123!` |
+| Penghuni | `andi@koskita.local` | `Andi123!` |
 
-Emulator: http://10.0.2.2:5204/
+Akun Penghuni baru dapat dibuat lewat halaman Register, lalu ditempatkan ke kamar oleh Pemilik melalui menu Penghuni.
 
-HP Fisik: http://<IP_LAN_KAMU>:5204/
+## Dokumen
 
-Jalankan aplikasi di Emulator atau HP fisik.
-
-Login sebagai Pemilik (owner@koskita.local / Owner123!) atau Penghuni (andi@koskita.local / Andi123!).
-
+- SRS, diagram (Activity, Flow, Use Case), dan ERD ada di folder `docs/`.
