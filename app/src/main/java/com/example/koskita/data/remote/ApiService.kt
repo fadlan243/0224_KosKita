@@ -114,4 +114,11 @@ interface ApiService {
 
     @GET("api/dashboard/penghuni")
     suspend fun getDashboardPenghuni(): Response<DashboardPenghuniResponse>
+
+    // ===== USERS =====
+    @GET("api/users")
+    suspend fun getUsers(
+        @Query("role") role: String? = null,
+        @Query("belumMenempati") belumMenempati: Boolean? = null
+    ): Response<List<UserResponse>>
 }

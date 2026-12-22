@@ -18,11 +18,9 @@ data class PenghuniResponse(
 
 @Serializable
 data class PenghuniRequest(
+    val userId: Int,
     val kamarId: Int,
-    val namaLengkap: String,
     val noHp: String,
-    val email: String,
-    val password: String,
     val tanggalMasuk: String
 )
 
@@ -37,3 +35,12 @@ data class PindahKamarRequest(val kamarId: Int)
 
 @Serializable
 data class TandaiKeluarRequest(val tanggalKeluar: String? = null)
+
+@Serializable
+data class UserResponse(
+    val id: Int,
+    val nama: String,
+    val email: String,
+    val role: String,
+    val sudahMenempatiKamar: Boolean
+)
