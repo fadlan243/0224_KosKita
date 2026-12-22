@@ -28,6 +28,8 @@ class TokenManager @Inject constructor(@ApplicationContext private val context: 
     val accessTokenFlow: Flow<String?> = context.dataStore.data.map { it[Keys.ACCESS_TOKEN] }
     val roleFlow: Flow<String?> = context.dataStore.data.map { it[Keys.ROLE] }
 
+    val namaFlow: Flow<String?> = context.dataStore.data.map { it[Keys.NAMA] }
+
     suspend fun saveSession(access: String, refresh: String, role: String, userId: Int, nama: String) {
         context.dataStore.edit { prefs ->
             prefs[Keys.ACCESS_TOKEN] = access
