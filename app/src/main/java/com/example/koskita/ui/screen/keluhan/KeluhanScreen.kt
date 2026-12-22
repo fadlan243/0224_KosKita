@@ -217,7 +217,12 @@ private fun KeluhanCard(
                     }
                 }
                 TextButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.error
+                    )
                     Spacer(Modifier.width(4.dp))
                     Text("Hapus", color = MaterialTheme.colorScheme.error)
                 }
