@@ -1,8 +1,11 @@
 package com.example.koskita.data.repository
 
 import com.example.koskita.data.remote.ApiService
+import com.example.koskita.data.remote.parseErrorMessage
 import com.example.koskita.data.remote.dto.PenghuniRequest
 import com.example.koskita.data.remote.dto.PenghuniResponse
+import com.example.koskita.data.remote.dto.PindahKamarRequest
+import com.example.koskita.data.remote.dto.TandaiKeluarRequest
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -10,8 +13,8 @@ import javax.inject.Singleton
 class PenghuniRepository @Inject constructor(
     private val apiService: ApiService
 ) {
-    suspend fun getPenghuni(): Result<List<PenghuniResponse>> = runCatching {
-        val response = apiService.getPenghuni()
+    suspend fun getPenghuni(search: String? = null): Result<List<PenghuniResponse>> = runCatching {
+        val response = apiService.getPenghuni(search)
         if (response.isSuccessful) {
             response.body() ?: emptyList()
         } else {
@@ -22,14 +25,46 @@ class PenghuniRepository @Inject constructor(
     suspend fun createPenghuni(request: PenghuniRequest): Result<Unit> = runCatching {
         val response = apiService.createPenghuni(request)
         if (!response.isSuccessful) {
-            // Ambil pesan error dari response body jika ada
-            val errorMsg = response.errorBody()?.string() ?: "Gagal menambah penghuni"
-            throw Exception(errorMsg)
+            throw Exception(parseErrorMessage(response.errorBody()?.string(), "Gagal menambah penghuni (${response.code()})"))
         }
     }
 
     suspend fun deletePenghuni(id: Int): Result<Unit> = runCatching {
         val response = apiService.deletePenghuni(id)
-        if (!response.isSuccessful) throw Exception("Gagal mengeluarkan penghuni")
+        if (!response.isSuccessful) {
+            throw Exception(parseErrorMessage(response.errorBody()?.string(), "Gagal mengeluarkan penghuni"))
+        }
+    }
+
+    suspend fun tandaiKeluar(
+        id: Int,
+        request: TandaiKeluarRequest
+    ): Result<Unit> = runCatching {
+        val response = apiService.tandaiKeluar(id, request)
+
+        if (!response.isSuccessful) {
+            throw Exception(
+                parseErrorMessage(
+                    response.errorBody()?.string(),
+                    "Gagal mengeluarkan penghuni"
+                )
+            )
+        }
+    }
+
+    suspend fun pindahKamar(
+        id: Int,
+        request: PindahKamarRequest
+    ): Result<Unit> = runCatching {
+        val response = apiService.pindahKamar(id, request)
+
+        if (!response.isSuccessful) {
+            throw Exception(
+                parseErrorMessage(
+                    response.errorBody()?.string(),
+                    "Gagal memindahkan penghuni"
+                )
+            )
+        }
     }
 }
