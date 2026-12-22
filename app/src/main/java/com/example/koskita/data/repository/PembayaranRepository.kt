@@ -1,6 +1,7 @@
 package com.example.koskita.data.repository
 
 import com.example.koskita.data.remote.ApiService
+import com.example.koskita.data.remote.parseErrorMessage
 import com.example.koskita.data.remote.dto.GenerateTagihanRequest
 import com.example.koskita.data.remote.dto.PembayaranResponse
 import com.example.koskita.data.remote.dto.VerifyRequest
@@ -17,23 +18,31 @@ class PembayaranRepository @Inject constructor(
     suspend fun getPembayaran(): Result<List<PembayaranResponse>> = runCatching {
         val response = apiService.getPembayaran()
         if (response.isSuccessful) response.body() ?: emptyList()
-        else throw Exception("Gagal mengambil data pembayaran")
+        else throw Exception(parseErrorMessage(response.errorBody()?.string(), "Gagal mengambil data pembayaran (${response.code()})"))
     }
 
     suspend fun generateTagihan(bulan: Int, tahun: Int): Result<Unit> = runCatching {
         val response = apiService.generateTagihan(GenerateTagihanRequest(bulan, tahun))
-        if (!response.isSuccessful) throw Exception("Gagal generate tagihan")
+        if (!response.isSuccessful) {
+            throw Exception(parseErrorMessage(response.errorBody()?.string(), "Gagal generate tagihan (${response.code()})"))
+        }
     }
 
-    suspend fun uploadBukti(id: Int, fileBytes: ByteArray): Result<Unit> = runCatching {
-        val requestFile = fileBytes.toRequestBody("image/jpeg".toMediaType())
-        val body = MultipartBody.Part.createFormData("file", "bukti.jpg", requestFile)
+    suspend fun uploadBukti(id: Int, fileBytes: ByteArray, mimeType: String): Result<Unit> = runCatching {
+        val mime = if (mimeType.startsWith("image/")) mimeType else "image/jpeg"
+        val ext = if (mime.contains("png")) "png" else "jpg"
+        val requestFile = fileBytes.toRequestBody(mime.toMediaType())
+        val body = MultipartBody.Part.createFormData("file", "bukti.$ext", requestFile)
         val response = apiService.uploadBukti(id, body)
-        if (!response.isSuccessful) throw Exception("Gagal upload bukti")
+        if (!response.isSuccessful) {
+            throw Exception(parseErrorMessage(response.errorBody()?.string(), "Gagal upload bukti (${response.code()})"))
+        }
     }
 
     suspend fun verifyPembayaran(id: Int, approve: Boolean): Result<Unit> = runCatching {
         val response = apiService.verifyPembayaran(id, VerifyRequest(approve))
-        if (!response.isSuccessful) throw Exception("Gagal verifikasi")
+        if (!response.isSuccessful) {
+            throw Exception(parseErrorMessage(response.errorBody()?.string(), "Gagal verifikasi (${response.code()})"))
+        }
     }
 }
