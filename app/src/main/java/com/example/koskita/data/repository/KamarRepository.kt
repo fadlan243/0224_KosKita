@@ -1,6 +1,7 @@
 package com.example.koskita.data.repository
 
 import com.example.koskita.data.remote.ApiService
+import com.example.koskita.data.remote.parseErrorMessage
 import com.example.koskita.data.remote.dto.KamarRequest
 import com.example.koskita.data.remote.dto.KamarResponse
 import javax.inject.Inject
@@ -21,7 +22,7 @@ class KamarRepository @Inject constructor(
         if (response.isSuccessful) {
             response.body() ?: throw Exception("Response kosong")
         } else {
-            throw Exception("Gagal menambah kamar (${response.code()})")
+            throw Exception(parseErrorMessage(response.errorBody()?.string(), "Gagal menambah kamar (${response.code()})"))
         }
     }
 
@@ -30,15 +31,14 @@ class KamarRepository @Inject constructor(
         if (response.isSuccessful) {
             response.body() ?: throw Exception("Response kosong")
         } else {
-            throw Exception("Gagal mengupdate kamar (${response.code()})")
+            throw Exception(parseErrorMessage(response.errorBody()?.string(), "Gagal mengupdate kamar (${response.code()})"))
         }
     }
 
     suspend fun deleteKamar(id: Int): Result<Unit> = runCatching {
         val response = apiService.deleteKamar(id)
         if (!response.isSuccessful) {
-            val msg = response.errorBody()?.string() ?: "Gagal menghapus kamar"
-            throw Exception("Kamar tidak bisa dihapus karena masih memiliki riwayat penghuni")
+            throw Exception(parseErrorMessage(response.errorBody()?.string(), "Gagal menghapus kamar (${response.code()})"))
         }
     }
 }
