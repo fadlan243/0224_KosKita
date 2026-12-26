@@ -1,6 +1,9 @@
+
 package com.example.koskita.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -11,18 +14,27 @@ object Routes {
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val HOME = "home/{role}"
+
+    fun home(role: String) = "home/$role"
 }
 
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
 
-    NavHost(navController = navController, startDestination = Routes.LOGIN) {
+    NavHost(
+        navController = navController,
+        startDestination = Routes.LOGIN
+    ) {
+
+        // SATU HALAMAN LOGIN UNTUK SEMUA ROLE
         composable(Routes.LOGIN) {
             LoginScreen(
                 onLoginSuccess = { role ->
-                    navController.navigate("home/$role") {
-                        popUpTo(Routes.LOGIN) { inclusive = true }
+                    navController.navigate(Routes.home(role)) {
+                        popUpTo(Routes.LOGIN) {
+                            inclusive = true
+                        }
                     }
                 },
                 onNavigateToRegister = {
@@ -31,29 +43,47 @@ fun AppNavigation() {
             )
         }
 
+        // REGISTRASI KHUSUS PENGHUNI
         composable(Routes.REGISTER) {
             RegisterScreen(
+                role = "Penghuni",
                 onRegisterSuccess = {
-                    navController.navigate("home/Penghuni") {
-                        popUpTo(Routes.LOGIN) { inclusive = true }
+                    navController.navigate(Routes.LOGIN) {
+                        popUpTo(Routes.REGISTER) {
+                            inclusive = true
+                        }
                     }
                 },
                 onNavigateToLogin = {
                     navController.navigate(Routes.LOGIN) {
-                        popUpTo(Routes.REGISTER) { inclusive = true }
+                        popUpTo(Routes.REGISTER) {
+                            inclusive = true
+                        }
                     }
                 }
             )
         }
 
-        composable(Routes.HOME) { backStackEntry ->
-            val role = backStackEntry.arguments?.getString("role") ?: "Pemilik"
+        // HALAMAN UTAMA BERDASARKAN ROLE DARI BACKEND
+        composable(
+            route = Routes.HOME,
+            arguments = listOf(
+                navArgument("role") {
+                    type = NavType.StringType
+                }
+            )
+        ) { backStackEntry ->
 
-            MainScreenPemilik(
+            val role = backStackEntry.arguments
+                ?.getString("role") ?: "Penghuni"
+
+            MainScreenWithSidebar(
                 role = role,
                 onLogout = {
                     navController.navigate(Routes.LOGIN) {
-                        popUpTo(Routes.HOME) { inclusive = true }
+                        popUpTo(Routes.HOME) {
+                            inclusive = true
+                        }
                     }
                 }
             )
