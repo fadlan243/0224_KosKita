@@ -1,4 +1,3 @@
-
 package com.example.koskita.ui.screen.auth
 
 import androidx.compose.animation.AnimatedContent
@@ -34,10 +33,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 object KosKitaColors {
-    val DeepNavy = Color(0xFF0B1F35)
-    val RoyalBlue = Color(0xFF1E3A8A)
-    val RoyalGold = Color(0xFFD4AF37)
-    val IvoryWhite = Color(0xFFF8F6F0)
+    val DeepNavy = Color(0xFF0D2C54)
+    val RoyalBlue = Color(0xFF2563EB)
+    val RoyalGold = Color(0xFFF59E0B)
+    val Green = Color(0xFF10B981)
+    val Background = Color(0xFFF4F7FC)
+    val IvoryWhite = Color(0xFFF4F7FC)
     val White = Color(0xFFFFFFFF)
 }
 
@@ -112,9 +113,10 @@ private fun MorphingButtonContent(
             },
             label = "buttonContent"
         ) { loading ->
-
             if (loading) {
-                val rotation = remember { Animatable(0f) }
+                val rotation = remember {
+                    Animatable(0f)
+                }
 
                 LaunchedEffect(loading) {
                     rotation.snapTo(0f)
