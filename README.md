@@ -6,158 +6,186 @@ Project Akhir **Pengembangan Aplikasi Mobile 2026** – Universitas Muhammadiyah
 |---|---|
 | Nama | Fadlan Nasrizal Parma |
 | NIM | 20240140224 |
-| Repository | `0224_KosKita` |
-| Backend | [`0224_API_KosKita`](https://github.com/fadlan243/0224_API_KosKita) |
+| Repository Mobile | [0224_KosKita](https://github.com/fadlan243/0224_KosKita) |
+| Repository Backend | [0224_API_KosKita](https://github.com/fadlan243/0224_API_KosKita) |
 | Tema | Bisnis |
 
 ## Deskripsi
 
-KosKita adalah aplikasi mobile berbasis Jetpack Compose untuk membantu pemilik kos mengelola kamar, data penghuni, pencatatan pembayaran sewa bulanan, keluhan penghuni, dan pengumuman dalam satu aplikasi.
+KosKita adalah aplikasi mobile berbasis Android menggunakan Jetpack Compose yang dirancang untuk membantu pemilik kos mengelola kamar, data penghuni, pembayaran sewa bulanan, keluhan, dan pengumuman dalam satu aplikasi.
 
-Penghuni dapat melihat kamar, tagihan, dan pengumuman, mengunggah bukti transfer, serta mengirim keluhan. Pemilik kos dapat mengelola kamar dan penghuni, memverifikasi pembayaran, menanggapi keluhan, dan memantau ringkasan kos lewat dashboard. Pembayaran dilakukan manual di luar aplikasi, sehingga aplikasi hanya mencatat dan memverifikasi.
+Aplikasi memiliki dua role pengguna, yaitu **Pemilik** dan **Penghuni**.
+
+Pemilik dapat mengelola data kamar dan penghuni, membuat serta memverifikasi tagihan pembayaran, menanggapi keluhan, membuat pengumuman, dan memantau kondisi kos melalui dashboard.
+
+Penghuni dapat melihat informasi kamar, tagihan, dan pengumuman, mengunggah bukti transfer, serta mengirim dan mengelola keluhan miliknya.
+
+Pembayaran dilakukan secara manual di luar aplikasi. KosKita berfungsi untuk mencatat tagihan dan melakukan verifikasi pembayaran.
 
 ## Fitur Berdasarkan Role
 
-**Pemilik**
-- Dashboard ringkasan (kamar, penghuni, pembayaran, keluhan)
-- Kelola kamar: lihat, tambah, ubah, hapus, dan cari
-- Kelola penghuni: lihat, cari, tambah, dan hapus
-- Pembayaran: lihat tagihan, buat tagihan bulanan, verifikasi atau tolak bukti transfer
-- Keluhan: lihat, cari, tanggapi, dan hapus
-- Pengumuman: buat, ubah, hapus, dan cari
+### Pemilik
+- Dashboard ringkasan kamar, penghuni, pembayaran, dan keluhan.
+- Kelola kamar: lihat, tambah, ubah, hapus, dan cari kamar.
+- Kelola fasilitas kamar melalui master data fasilitas.
+- Kelola penghuni: lihat, cari, tambah, ubah, dan tandai keluar.
+- Pembayaran: lihat tagihan, buat tagihan bulanan, ubah dan hapus tagihan sesuai ketentuan, serta verifikasi atau tolak bukti transfer.
+- Keluhan: lihat, cari, tanggapi, ubah status, dan hapus keluhan.
+- Pengumuman: buat, ubah, hapus, dan cari pengumuman.
+- Profil Pemilik.
 
-**Penghuni**
-- Beranda: kamar saya, tagihan bulan ini, dan pengumuman terbaru
-- Lihat daftar kamar dan pengumuman
-- Pembayaran: lihat tagihan dan unggah bukti transfer
-- Keluhan: kirim, ubah (saat status Baru), cari, dan hapus keluhan sendiri
+### Penghuni
+- Beranda: informasi kamar, tagihan bulan ini, dan pengumuman terbaru.
+- Melihat daftar kamar dan pengumuman.
+- Pembayaran: melihat tagihan dan mengunggah bukti transfer.
+- Melihat alasan penolakan bukti pembayaran dan mengunggah ulang bukti.
+- Keluhan: kirim, ubah saat status Baru, cari, dan hapus keluhan sendiri.
+- Profil Penghuni.
 
 ## Teknologi
 
-- **Bahasa:** Kotlin
-- **UI Framework:** Jetpack Compose (Material 3)
-- **Arsitektur:** MVVM (Model-View-ViewModel)
-- **Navigasi:** Navigation Compose + Side Navigation Bar berbasis role
-- **Networking:** Retrofit + OkHttp + kotlinx.serialization
-- **Dependency Injection:** Hilt (KSP)
-- **Local Storage:** DataStore Preferences (token dan data sesi)
-- **Autentikasi:** JWT (Access Token + Refresh Token), token disisipkan melalui OkHttp Interceptor
-- **Database Backend:** MySQL
-- **Backend API:** ASP.NET Core Web API
-- **Animasi UI:** Jetpack Compose Animation (loading, transisi halaman, dan animasi komponen)
+| Bagian | Teknologi |
+|---|---|
+| Bahasa | Kotlin |
+| UI Framework | Jetpack Compose |
+| Material Design | Material 3 |
+| Arsitektur | MVVM |
+| Navigasi | Navigation Compose + Side Navigation Bar |
+| Networking | Retrofit + OkHttp |
+| Serialization | kotlinx.serialization |
+| Dependency Injection | Hilt (KSP) |
+| Local Storage | DataStore Preferences |
+| Autentikasi | JWT Access Token dan Refresh Token |
+| Database Backend | MySQL |
+| Backend API | ASP.NET Core Web API |
+| Animasi | Jetpack Compose Animation |
 
 ## Status Fitur
-## Status Fitur
 
-Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
+Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum dikerjakan
 
-| Fitur | Status | Update terakhir |
+| Fitur | Status | Update Terakhir |
 |---|---|---|
-| Setup project, tema, dan dependensi (Hilt, Retrofit, dll.) | ✅ Selesai | 13/12/2026 |
-| Login dan Register (UI & API) | ✅ Selesai | 22/12/2026 |
-| JWT: penyimpanan token dan penyisipan token di setiap request | ✅ Selesai | 22/12/2026 |
+| Setup project, tema, dan dependensi | ✅ Selesai | 13/12/2026 |
+| Login dan Register (UI dan API) | ✅ Selesai | 22/12/2026 |
+| JWT: penyimpanan token dan penyisipan token pada request | ✅ Selesai | 22/12/2026 |
 | JWT: refresh token otomatis dan logout ke server | ⏳ Belum | - |
-| Role-based UI (Pemilik dan Penghuni) | ✅ Selesai | 13/12/2026 |
-| Navigasi (Navigation Compose & SideNavBar) | ✅ Selesai | 26/12/2026 |
-| CRUDS Kamar (list, tambah, ubah, hapus, search) | 🚧 Integrasi fasilitas dan penyempurnaan validasi | 26/12/2026 |
-| Master Fasilitas (ambil fasilitas dari API dan tambah fasilitas baru) | 🚧 Integrasi dan pengujian akhir | 26/12/2026 |
-| CRUDS Penghuni (list, tambah, ubah, search, tandai keluar) | 🚧 Pengujian alur dan validasi | 26/12/2026 |
-| CRUDS Pembayaran (list, generate tagihan, upload bukti, verifikasi, tolak dengan alasan, edit, hapus) | 🚧 Integrasi dan pengujian akhir | 26/12/2026 |
-| CRUDS Keluhan | ✅ Selesai | 22/12/2026 |
-| CRUDS Pengumuman | ✅ Selesai | 22/12/2026 |
+| Role-based UI Pemilik dan Penghuni | ✅ Selesai | 13/12/2026 |
+| Navigation Compose dan SideNavBar | ✅ Selesai | 26/12/2026 |
+| CRUDS Kamar | 🚧 Penyempurnaan validasi dan pengujian fasilitas | 27/12/2026 |
+| Master Fasilitas | 🚧 Integrasi dan pengujian akhir | 27/12/2026 |
+| CRUDS Penghuni | 🚧 Pengujian alur dan validasi | 27/12/2026 |
+| CRUDS Pembayaran | 🚧 Integrasi dan pengujian akhir | 27/12/2026 |
+| CRUDS Keluhan | 🚧 Penyempurnaan UI dan pengujian akhir | 27/12/2026 |
+| CRUDS Pengumuman | 🚧 Penyempurnaan UI dan pengujian akhir | 27/12/2026 |
 | Dashboard Pemilik dan Penghuni | ✅ Selesai | 22/12/2026 |
-| Profil | 🚧 Tampilan dasar, data lengkap belum | 22/12/2026 |
-| File Storage (foto kamar) | ⏳ Belum | - |
-| Komponen animasi UI (loading, transisi, dan interaksi) | 🚧 Implementasi dan penyempurnaan | 26/12/2026 |
-| Pengujian integrasi dan kesesuaian SRS | 🚧 Pengujian lanjutan | 26/12/2026 |
+| Profil Pemilik dan Penghuni | 🚧 Implementasi tampilan dan integrasi data | 27/12/2026 |
+| File Storage foto kamar | ⏳ Belum | - |
+| Komponen animasi UI | 🚧 Implementasi dan penyempurnaan | 27/12/2026 |
+| Pengujian integrasi dan kesesuaian SRS | 🚧 Pengujian lanjutan | 27/12/2026 |
 
 ## Progress Mingguan
 
-### Pertemuan 9 (12-18 November 2026)
-**Yang dikerjakan:**
-- Memilih tema (Bisnis) dan judul project KosKita
-- Menyusun deskripsi singkat project
-- Merancang fitur awal, role pengguna, dan struktur database
+### Pertemuan 9 (12–18 November 2026)
 
-**Rencana berikutnya:** Menyusun SRS sesuai template
+**Yang dikerjakan:**
+- Memilih tema Bisnis dan judul project KosKita.
+- Menyusun deskripsi singkat project.
+- Merancang fitur awal, role pengguna, dan struktur database.
+
+**Rencana berikutnya:** Menyusun SRS sesuai template.
 
 ---
 
-### Pertemuan 10 (19-25 November 2026)
-**Yang dikerjakan:**
-- Menyusun SRS KosKita sesuai template
-- Membuat repository untuk Mobile
+### Pertemuan 10 (19–25 November 2026)
 
-**Rencana berikutnya:** Melengkapi SRS KosKita
+**Yang dikerjakan:**
+- Menyusun SRS KosKita sesuai template.
+- Membuat repository Mobile.
+
+**Rencana berikutnya:** Melengkapi SRS KosKita.
 
 ---
 
-### Pertemuan 11 (26 November - 2 Desember 2026)
-**Yang dikerjakan:**
-- Membuat struktur folder, push SRS ke `docs/`
-- Menambahkan Activity, Flow, Usecase diagram, ERD, dan RAT
-- Setup project Android (Jetpack Compose dan Navigation Compose)
+### Pertemuan 11 (26 November–2 Desember 2026)
 
-**Rencana berikutnya:** Mulai tahap implementasi Android
+**Yang dikerjakan:**
+- Membuat struktur folder project.
+- Mengunggah dokumen SRS ke folder `docs/`.
+- Menambahkan Activity Diagram, Flow Diagram, Use Case Diagram, ERD, dan RAT.
+- Setup project Android menggunakan Jetpack Compose dan Navigation Compose.
+
+**Rencana berikutnya:** Memulai tahap implementasi Android.
 
 ---
 
-### Pertemuan 12 (3-9 Desember 2026)
-**Yang dikerjakan:**
-- Implementasi desain UI (Tema, Warna, Tipografi) di Jetpack Compose
-- Setup struktur folder MVVM, Hilt, dan Retrofit API Client
-- Implementasi DataStore untuk penyimpanan token lokal
+### Pertemuan 12 (3–9 Desember 2026)
 
-**Rencana berikutnya:** Implementasi halaman Login
+**Yang dikerjakan:**
+- Implementasi desain UI, meliputi tema, warna, dan tipografi.
+- Setup struktur folder MVVM.
+- Setup Hilt dan Retrofit API Client.
+- Implementasi DataStore untuk penyimpanan token lokal.
+
+**Rencana berikutnya:** Implementasi halaman Login.
 
 ---
 
-### Pertemuan 13 (10-16 Desember 2026)
-**Yang dikerjakan:**
-- Setup project Android dengan Hilt, Retrofit, TokenManager
-- Implementasi ApiService, DTO, Repository untuk Auth, Kamar, Penghuni, Pembayaran
-- Implementasi UI Login, Home, Kamar, Penghuni, Pembayaran
-- Implementasi Bottom Navigation (5 menu)
-- Setup Navigation Compose
+### Pertemuan 13 (10–16 Desember 2026)
 
-**Rencana berikutnya:** Lengkapi Android: Keluhan, Pengumuman, Dashboard, Profil
+**Yang dikerjakan:**
+- Setup project Android dengan Hilt, Retrofit, dan TokenManager.
+- Implementasi ApiService, DTO, dan Repository untuk Auth, Kamar, Penghuni, dan Pembayaran.
+- Implementasi UI Login, Home, Kamar, Penghuni, dan Pembayaran.
+- Implementasi navigasi awal menggunakan Bottom Navigation.
+- Setup Navigation Compose.
+
+**Rencana berikutnya:** Melengkapi halaman Keluhan, Pengumuman, Dashboard, dan Profil.
 
 ---
 
-### Pertemuan 14 (17-23 Desember 2026)
+### Pertemuan 14 (17–23 Desember 2026)
+
 **Yang dikerjakan:**
-- Implementasi layar dan ViewModel Keluhan (kirim, ubah, tanggapi, hapus, cari)
-- Implementasi layar dan ViewModel Pengumuman (buat, ubah, hapus, cari)
-- Implementasi Dashboard Pemilik dan Penghuni di halaman Beranda
-- Implementasi halaman Register dan Profil dasar
-- Memperluas Bottom Navigation menjadi 7 menu untuk Pemilik dan 6 menu untuk Penghuni
-- Menambahkan search pada Kamar dan Penghuni, serta form tambah penghuni (pilih akun dan kamar Kosong)
-- Menambahkan upload bukti transfer pada halaman Pembayaran
-- Menampilkan pesan error asli dari backend di layar
-- Memperbaiki error build Hilt/KSP (binding ganda, import yang hilang) dan menyatukan konfigurasi jaringan di `AppModule`
-- Menguji alur Pemilik dan Penghuni di emulator bersama backend
-- Memeriksa kesesuaian aplikasi dengan SRS dan menyusun daftar kekurangan
+- Implementasi layar dan ViewModel Keluhan.
+- Implementasi layar dan ViewModel Pengumuman.
+- Implementasi Dashboard Pemilik dan Penghuni.
+- Implementasi halaman Register dan Profil dasar.
+- Menambahkan fitur pencarian pada Kamar dan Penghuni.
+- Menambahkan form tambah penghuni dengan pemilihan akun dan kamar kosong.
+- Menambahkan upload bukti transfer pada halaman Pembayaran.
+- Menampilkan pesan error dari backend pada aplikasi.
+- Memperbaiki error build Hilt/KSP.
+- Menyatukan konfigurasi jaringan pada `AppModule`.
+- Menguji alur Pemilik dan Penghuni menggunakan emulator bersama backend.
+- Memeriksa kesesuaian aplikasi dengan SRS dan menyusun daftar kekurangan.
 
-**Rencana berikutnya:** Melengkapi fitur sesuai SRS: refresh token otomatis dan logout ke server, pindah kamar dan tandai keluar penghuni, buat/ubah/hapus/search tagihan, filter status kamar, foto kamar, profil lengkap, dan dialog konfirmasi hapus
+**Rencana berikutnya:** Melengkapi fitur sesuai SRS, termasuk pengelolaan penghuni, pembayaran, fasilitas, profil, dan animasi.
 
-### Pertemuan 15 (24-30 Desember 2026)
+---
+
+### Pertemuan 15 (24–30 Desember 2026)
 
 **Yang dikerjakan:**
 - Mengembangkan navigasi aplikasi dari Bottom Navigation menjadi SideNavBar.
-- Menambahkan komponen animasi reusable untuk mendukung interaksi dan pengalaman pengguna.
-- Mengembangkan pengelolaan fasilitas kamar dengan mengambil daftar fasilitas dari backend.
+- Mengembangkan komponen animasi reusable.
+- Mengintegrasikan master fasilitas kamar dengan backend.
 - Menambahkan kemampuan Pemilik untuk memasukkan fasilitas baru melalui form kamar.
-- Mengembangkan fitur pengelolaan data penghuni, termasuk ubah data dan tandai keluar.
+- Mengembangkan pengelolaan data penghuni, termasuk ubah data dan tandai keluar.
 - Mengembangkan pengelolaan pembayaran, termasuk edit dan hapus tagihan.
-- Menambahkan alasan penolakan bukti pembayaran agar dapat dilihat oleh Penghuni.
+- Menambahkan alasan penolakan bukti pembayaran.
 - Mengembangkan alur upload ulang bukti pembayaran setelah penolakan.
 - Menambahkan master data Fasilitas pada backend menggunakan MySQL.
-- Melakukan commit perubahan Mobile dan RESTFULLAPI secara terpisah untuk setiap file.
+- Mengembangkan halaman Profil Pemilik dan Penghuni menggunakan Repository dan ViewModel.
+- Memperbarui tampilan halaman Keluhan.
+- Memperbarui tampilan halaman Pengumuman.
+- Memperbaiki pengambilan data Pengumuman.
+- Melakukan commit dan push perubahan Mobile serta RESTFULLAPI secara terpisah.
 
 **Rencana berikutnya:**
 - Menyelesaikan pengujian seluruh fitur berdasarkan SRS.
 - Mengimplementasikan refresh token otomatis dan logout ke server.
-- Menyelesaikan profil dengan data lengkap.
+- Menyelesaikan integrasi dan pengujian data Profil.
 - Mengimplementasikan dan menguji file storage foto kamar.
 - Menyempurnakan animasi dan tampilan seluruh halaman.
 - Melakukan pengujian integrasi Android dan RESTFULLAPI.
@@ -170,14 +198,13 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 ```text
 app/src/main/java/com/example/koskita/
 ├── data/
-│   ├── local/          (TokenManager - DataStore)
-│   ├── remote/         (ApiService, ErrorUtils, dto/)
-│   └── repository/     (Dashboard, Kamar, Keluhan, Pembayaran,
-│                        Penghuni, Pengumuman)
-├── di/                 (AppModule.kt - Hilt module)
+│   ├── local/             (TokenManager - DataStore)
+│   ├── remote/            (ApiService, ErrorUtils, dto/)
+│   └── repository/        (Repository setiap fitur)
+├── di/                    (AppModule.kt - Hilt module)
 ├── ui/
-│   ├── components/    (Komponen UI dan animasi reusable)
-│   ├── navigation/    (Navigation, SideNavBar)
+│   ├── components/        (Komponen UI dan animasi reusable)
+│   ├── navigation/        (Navigation, SideNavBar)
 │   ├── screen/
 │   │   ├── auth/
 │   │   ├── home/
@@ -187,25 +214,43 @@ app/src/main/java/com/example/koskita/
 │   │   ├── keluhan/
 │   │   ├── pengumuman/
 │   │   └── profil/
-│   └── theme/         (Color, Type, Theme)
+│   └── theme/             (Color, Type, Theme)
 ├── MainActivity.kt
 └── KosKitaApplication.kt
-```   
+```
 
 ## Cara Menjalankan
 
-1. Clone repo:
+1. Clone repository Mobile:
+
    ```bash
    git clone https://github.com/fadlan243/0224_KosKita.git
    ```
-2. Buka folder `Mobile` di Android Studio, lalu tunggu Gradle Sync selesai.
-3. Pastikan backend sudah berjalan (lihat repo [`0224_API_KosKita`](https://github.com/fadlan243/0224_API_KosKita)).
-4. Sesuaikan `BASE_URL` di `di/AppModul.kt`:
-   - Emulator: `http://10.0.2.2:5204/`
-   - HP fisik: `http://<IP_LAN_KAMU>:5204/`
-5. Jalankan aplikasi di Emulator atau HP fisik.
 
-Untuk menguji upload gambar di emulator, seret file JPG atau PNG ke jendela emulator, atau jalankan `adb push foto.jpg /sdcard/Pictures/`.
+2. Buka folder `Mobile` menggunakan Android Studio.
+3. Tunggu proses Gradle Sync selesai.
+4. Pastikan backend sudah berjalan. Lihat repository [0224_API_KosKita](https://github.com/fadlan243/0224_API_KosKita).
+5. Sesuaikan `BASE_URL` pada `di/AppModule.kt`:
+
+   - Emulator Android:
+
+     ```text
+     http://10.0.2.2:5204/
+     ```
+
+   - HP fisik:
+
+     ```text
+     http://IP_LAN_KAMU:5204/
+     ```
+
+6. Jalankan aplikasi melalui emulator atau perangkat Android.
+
+Untuk pengujian upload gambar di emulator, masukkan file JPG atau PNG ke emulator melalui fitur drag and drop atau gunakan perintah:
+
+```bash
+adb push foto.jpg /sdcard/Pictures/
+```
 
 ## Akun Uji
 
@@ -214,8 +259,16 @@ Untuk menguji upload gambar di emulator, seret file JPG atau PNG ke jendela emul
 | Pemilik | `owner@koskita.local` | `Owner123!` |
 | Penghuni | `andi@koskita.local` | `Andi123!` |
 
-Akun Penghuni baru dapat dibuat lewat halaman Register, lalu ditempatkan ke kamar oleh Pemilik melalui menu Penghuni.
+Akun Penghuni baru dapat dibuat melalui halaman Register. Setelah registrasi, Pemilik dapat menempatkan penghuni ke kamar melalui menu Penghuni.
 
 ## Dokumen
 
-- SRS, diagram (Activity, Flow, Use Case), dan ERD ada di folder `docs/`.
+Dokumen pendukung project meliputi:
+- Software Requirements Specification (SRS).
+- Activity Diagram.
+- Flow Diagram.
+- Use Case Diagram.
+- Entity Relationship Diagram (ERD).
+- RAT.
+
+Dokumen tersedia pada folder `docs/` di repository Mobile.
