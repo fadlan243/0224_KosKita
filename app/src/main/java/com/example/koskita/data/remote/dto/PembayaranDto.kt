@@ -12,8 +12,9 @@ data class PembayaranResponse(
     val tahun: Int,
     val jumlah: Double,
     val tanggalBayar: String? = null,
-    val status: String, // "Belum", "Menunggu", "Lunas"
-    val buktiPath: String? = null
+    val status: String,
+    val buktiPath: String? = null,
+    val alasanPenolakan: String? = null
 )
 
 @Serializable
@@ -24,7 +25,8 @@ data class GenerateTagihanRequest(
 
 @Serializable
 data class VerifyRequest(
-    val approve: Boolean
+    val approve: Boolean,
+    val alasanPenolakan: String? = null
 )
 
 @Serializable
