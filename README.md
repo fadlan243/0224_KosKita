@@ -37,32 +37,39 @@ Penghuni dapat melihat kamar, tagihan, dan pengumuman, mengunggah bukti transfer
 - **Bahasa:** Kotlin
 - **UI Framework:** Jetpack Compose (Material 3)
 - **Arsitektur:** MVVM (Model-View-ViewModel)
-- **Navigasi:** Navigation Compose (Bottom Navigation berbasis role)
+- **Navigasi:** Navigation Compose + Side Navigation Bar berbasis role
 - **Networking:** Retrofit + OkHttp + kotlinx.serialization
 - **Dependency Injection:** Hilt (KSP)
 - **Local Storage:** DataStore Preferences (token dan data sesi)
-- **Autentikasi:** JWT (Access Token + Refresh Token), token disisipkan lewat OkHttp Interceptor
+- **Autentikasi:** JWT (Access Token + Refresh Token), token disisipkan melalui OkHttp Interceptor
+- **Database Backend:** MySQL
+- **Backend API:** ASP.NET Core Web API
+- **Animasi UI:** Jetpack Compose Animation (loading, transisi halaman, dan animasi komponen)
 
+## Status Fitur
 ## Status Fitur
 
 Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 
 | Fitur | Status | Update terakhir |
 |---|---|---|
-| Setup project, tema, dan dependensi (Hilt, Retrofit, dll) | ✅ Selesai | 13/12/2026 |
+| Setup project, tema, dan dependensi (Hilt, Retrofit, dll.) | ✅ Selesai | 13/12/2026 |
 | Login dan Register (UI & API) | ✅ Selesai | 22/12/2026 |
 | JWT: penyimpanan token dan penyisipan token di setiap request | ✅ Selesai | 22/12/2026 |
 | JWT: refresh token otomatis dan logout ke server | ⏳ Belum | - |
 | Role-based UI (Pemilik dan Penghuni) | ✅ Selesai | 13/12/2026 |
-| Navigasi (Navigation Compose & Bottom Navigation) | ✅ Selesai | 22/12/2026 |
-| CRUDS Kamar (list, tambah, ubah, hapus, search) | ✅ Selesai | 22/12/2026 |
-| CRUDS Penghuni (list, search, tambah, hapus) | 🚧 Pindah kamar, tandai keluar, dan ubah data belum | 22/12/2026 |
-| CRUDS Pembayaran (list, buat tagihan bulanan, upload bukti, verifikasi) | 🚧 Edit, hapus, dan search tagihan belum | 22/12/2026 |
+| Navigasi (Navigation Compose & SideNavBar) | ✅ Selesai | 26/12/2026 |
+| CRUDS Kamar (list, tambah, ubah, hapus, search) | 🚧 Integrasi fasilitas dan penyempurnaan validasi | 26/12/2026 |
+| Master Fasilitas (ambil fasilitas dari API dan tambah fasilitas baru) | 🚧 Integrasi dan pengujian akhir | 26/12/2026 |
+| CRUDS Penghuni (list, tambah, ubah, search, tandai keluar) | 🚧 Pengujian alur dan validasi | 26/12/2026 |
+| CRUDS Pembayaran (list, generate tagihan, upload bukti, verifikasi, tolak dengan alasan, edit, hapus) | 🚧 Integrasi dan pengujian akhir | 26/12/2026 |
 | CRUDS Keluhan | ✅ Selesai | 22/12/2026 |
 | CRUDS Pengumuman | ✅ Selesai | 22/12/2026 |
 | Dashboard Pemilik dan Penghuni | ✅ Selesai | 22/12/2026 |
 | Profil | 🚧 Tampilan dasar, data lengkap belum | 22/12/2026 |
 | File Storage (foto kamar) | ⏳ Belum | - |
+| Komponen animasi UI (loading, transisi, dan interaksi) | 🚧 Implementasi dan penyempurnaan | 26/12/2026 |
+| Pengujian integrasi dan kesesuaian SRS | 🚧 Pengujian lanjutan | 26/12/2026 |
 
 ## Progress Mingguan
 
@@ -133,6 +140,31 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum
 
 **Rencana berikutnya:** Melengkapi fitur sesuai SRS: refresh token otomatis dan logout ke server, pindah kamar dan tandai keluar penghuni, buat/ubah/hapus/search tagihan, filter status kamar, foto kamar, profil lengkap, dan dialog konfirmasi hapus
 
+### Pertemuan 15 (24-30 Desember 2026)
+
+**Yang dikerjakan:**
+- Mengembangkan navigasi aplikasi dari Bottom Navigation menjadi SideNavBar.
+- Menambahkan komponen animasi reusable untuk mendukung interaksi dan pengalaman pengguna.
+- Mengembangkan pengelolaan fasilitas kamar dengan mengambil daftar fasilitas dari backend.
+- Menambahkan kemampuan Pemilik untuk memasukkan fasilitas baru melalui form kamar.
+- Mengembangkan fitur pengelolaan data penghuni, termasuk ubah data dan tandai keluar.
+- Mengembangkan pengelolaan pembayaran, termasuk edit dan hapus tagihan.
+- Menambahkan alasan penolakan bukti pembayaran agar dapat dilihat oleh Penghuni.
+- Mengembangkan alur upload ulang bukti pembayaran setelah penolakan.
+- Menambahkan master data Fasilitas pada backend menggunakan MySQL.
+- Melakukan commit perubahan Mobile dan RESTFULLAPI secara terpisah untuk setiap file.
+
+**Rencana berikutnya:**
+- Menyelesaikan pengujian seluruh fitur berdasarkan SRS.
+- Mengimplementasikan refresh token otomatis dan logout ke server.
+- Menyelesaikan profil dengan data lengkap.
+- Mengimplementasikan dan menguji file storage foto kamar.
+- Menyempurnakan animasi dan tampilan seluruh halaman.
+- Melakukan pengujian integrasi Android dan RESTFULLAPI.
+- Memastikan seluruh validasi dan hak akses Pemilik serta Penghuni berjalan sesuai SRS.
+
+---
+
 ## Struktur Folder
 
 ```text
@@ -140,16 +172,25 @@ app/src/main/java/com/example/koskita/
 ├── data/
 │   ├── local/          (TokenManager - DataStore)
 │   ├── remote/         (ApiService, ErrorUtils, dto/)
-│   └── repository/     (Dashboard, Kamar, Keluhan, Pembayaran, Penghuni, Pengumuman)
-├── di/                 (AppModul.kt - Hilt module: Json, OkHttp, Retrofit, ApiService)
+│   └── repository/     (Dashboard, Kamar, Keluhan, Pembayaran,
+│                        Penghuni, Pengumuman)
+├── di/                 (AppModule.kt - Hilt module)
 ├── ui/
-│   ├── navigation/     (Navigation, BottomNav)
-│   ├── screen/         (auth, home, kamar, penghuni, pembayaran,
-│   │                    keluhan, pengumuman, profil)
-│   └── theme/          (Color, Type, Theme)
+│   ├── components/    (Komponen UI dan animasi reusable)
+│   ├── navigation/    (Navigation, SideNavBar)
+│   ├── screen/
+│   │   ├── auth/
+│   │   ├── home/
+│   │   ├── kamar/
+│   │   ├── penghuni/
+│   │   ├── pembayaran/
+│   │   ├── keluhan/
+│   │   ├── pengumuman/
+│   │   └── profil/
+│   └── theme/         (Color, Type, Theme)
 ├── MainActivity.kt
 └── KosKitaApplication.kt
-```
+```   
 
 ## Cara Menjalankan
 
