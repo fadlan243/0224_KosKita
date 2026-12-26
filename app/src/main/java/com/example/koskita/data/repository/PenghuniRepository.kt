@@ -1,3 +1,4 @@
+
 package com.example.koskita.data.repository
 
 import com.example.koskita.data.remote.ApiService
@@ -13,26 +14,48 @@ import javax.inject.Singleton
 class PenghuniRepository @Inject constructor(
     private val apiService: ApiService
 ) {
-    suspend fun getPenghuni(search: String? = null): Result<List<PenghuniResponse>> = runCatching {
+    suspend fun getPenghuni(
+        search: String? = null
+    ): Result<List<PenghuniResponse>> = runCatching {
         val response = apiService.getPenghuni(search)
+
         if (response.isSuccessful) {
             response.body() ?: emptyList()
         } else {
-            throw Exception("Gagal mengambil data: ${response.code()}")
+            throw Exception(
+                parseErrorMessage(
+                    response.errorBody()?.string(),
+                    "Gagal mengambil data penghuni (${response.code()})"
+                )
+            )
         }
     }
 
-    suspend fun createPenghuni(request: PenghuniRequest): Result<Unit> = runCatching {
+    suspend fun createPenghuni(
+        request: PenghuniRequest
+    ): Result<Unit> = runCatching {
         val response = apiService.createPenghuni(request)
+
         if (!response.isSuccessful) {
-            throw Exception(parseErrorMessage(response.errorBody()?.string(), "Gagal menambah penghuni (${response.code()})"))
+            throw Exception(
+                parseErrorMessage(
+                    response.errorBody()?.string(),
+                    "Gagal menambahkan penghuni (${response.code()})"
+                )
+            )
         }
     }
 
     suspend fun deletePenghuni(id: Int): Result<Unit> = runCatching {
         val response = apiService.deletePenghuni(id)
+
         if (!response.isSuccessful) {
-            throw Exception(parseErrorMessage(response.errorBody()?.string(), "Gagal mengeluarkan penghuni"))
+            throw Exception(
+                parseErrorMessage(
+                    response.errorBody()?.string(),
+                    "Gagal menghapus data penghuni (${response.code()})"
+                )
+            )
         }
     }
 
@@ -46,7 +69,7 @@ class PenghuniRepository @Inject constructor(
             throw Exception(
                 parseErrorMessage(
                     response.errorBody()?.string(),
-                    "Gagal mengeluarkan penghuni"
+                    "Gagal menandai penghuni keluar"
                 )
             )
         }
