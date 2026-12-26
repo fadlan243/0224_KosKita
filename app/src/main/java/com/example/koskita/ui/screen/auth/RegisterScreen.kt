@@ -8,12 +8,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -24,23 +29,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun RegisterScreen(
+    role: String = "Penghuni",
     onRegisterSuccess: () -> Unit,
     onNavigateToLogin: () -> Unit,
     viewModel: RegisterViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    var testLoading by remember {
-        mutableStateOf(false)
-    }
-
-    var passwordVisible by remember {
-        mutableStateOf(false)
-    }
-
-    var confirmPasswordVisible by remember {
-        mutableStateOf(false)
-    }
+    var passwordVisible by remember { mutableStateOf(false) }
+    var confirmPasswordVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.registerSuccess) {
         if (state.registerSuccess) {
@@ -51,119 +48,111 @@ fun RegisterScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(KosKitaColors.IvoryWhite)
+            .background(KosKitaColors.Background)
             .imePadding()
             .verticalScroll(rememberScrollState())
     ) {
-
-        // HEADER
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    KosKitaColors.DeepNavy,
-                    RoundedCornerShape(
-                        bottomStart = 32.dp,
-                        bottomEnd = 32.dp
-                    )
-                )
-                .padding(
-                    horizontal = 28.dp,
-                    vertical = 36.dp
-                )
+                .background(KosKitaColors.DeepNavy)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "KOSKITA",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = KosKitaColors.RoyalGold
-            )
+            IconButton(onClick = onNavigateToLogin) {
+                Icon(
+                    Icons.Default.ArrowBack,
+                    contentDescription = "Kembali",
+                    tint = Color.White
+                )
+            }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = "Buat Akun Baru",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = KosKitaColors.White
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Bergabung dan nikmati kemudahan layanan KosKita.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = KosKitaColors.White.copy(alpha = 0.8f)
-            )
+            Column {
+                Text(
+                    "Registrasi Penghuni",
+                    color = Color.White,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Buat akun KosKita Anda",
+                    color = Color.White.copy(alpha = 0.75f),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
 
-        // FORM REGISTER
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            Spacer(Modifier.height(8.dp))
+
             Text(
-                text = "Registrasi Penghuni",
+                "Buat Akun Baru",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = KosKitaColors.DeepNavy
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
             Text(
-                text = "Lengkapi informasi berikut untuk membuat akun.",
-                style = MaterialTheme.typography.bodyMedium,
+                "Lengkapi data berikut untuk mendaftar sebagai penghuni.",
                 color = KosKitaColors.DeepNavy.copy(alpha = 0.65f)
             )
-
-            Spacer(modifier = Modifier.height(24.dp))
 
             OutlinedTextField(
                 value = state.nama,
                 onValueChange = viewModel::onNamaChange,
-                label = { Text("Nama Lengkap") },
-                placeholder = { Text("Masukkan nama lengkap") },
                 modifier = Modifier.fillMaxWidth(),
+                label = { Text("Nama Lengkap") },
+                leadingIcon = {
+                    Icon(Icons.Default.Person, null)
+                },
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = KosKitaColors.RoyalBlue,
-                    unfocusedBorderColor = KosKitaColors.DeepNavy.copy(alpha = 0.25f),
-                    focusedLabelColor = KosKitaColors.RoyalBlue,
-                    cursorColor = KosKitaColors.RoyalBlue
-                )
+                shape = RoundedCornerShape(14.dp)
             )
-
-            Spacer(modifier = Modifier.height(14.dp))
 
             OutlinedTextField(
                 value = state.email,
                 onValueChange = viewModel::onEmailChange,
+                modifier = Modifier.fillMaxWidth(),
                 label = { Text("Email") },
-                placeholder = { Text("Masukkan email") },
+                leadingIcon = {
+                    Icon(Icons.Default.Email, null)
+                },
+                singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Email
                 ),
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = KosKitaColors.RoyalBlue,
-                    unfocusedBorderColor = KosKitaColors.DeepNavy.copy(alpha = 0.25f),
-                    focusedLabelColor = KosKitaColors.RoyalBlue,
-                    cursorColor = KosKitaColors.RoyalBlue
-                )
+                shape = RoundedCornerShape(14.dp)
             )
-
-            Spacer(modifier = Modifier.height(14.dp))
 
             OutlinedTextField(
                 value = state.password,
                 onValueChange = viewModel::onPasswordChange,
+                modifier = Modifier.fillMaxWidth(),
                 label = { Text("Password") },
-                placeholder = { Text("Minimal 8 karakter") },
+                leadingIcon = {
+                    Icon(Icons.Default.Lock, null)
+                },
+                trailingIcon = {
+                    IconButton(
+                        onClick = {
+                            passwordVisible = !passwordVisible
+                        }
+                    ) {
+                        Icon(
+                            if (passwordVisible) {
+                                Icons.Default.VisibilityOff
+                            } else {
+                                Icons.Default.Visibility
+                            },
+                            contentDescription = "Tampilkan password"
+                        )
+                    }
+                },
                 visualTransformation = if (passwordVisible) {
                     VisualTransformation.None
                 } else {
@@ -172,45 +161,35 @@ fun RegisterScreen(
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Password
                 ),
-                trailingIcon = {
-                    IconButton(
-                        onClick = {
-                            passwordVisible = !passwordVisible
-                        }
-                    ) {
-                        Icon(
-                            imageVector = if (passwordVisible) {
-                                Icons.Filled.VisibilityOff
-                            } else {
-                                Icons.Filled.Visibility
-                            },
-                            contentDescription = if (passwordVisible) {
-                                "Sembunyikan password"
-                            } else {
-                                "Tampilkan password"
-                            },
-                            tint = KosKitaColors.RoyalBlue
-                        )
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = KosKitaColors.RoyalBlue,
-                    unfocusedBorderColor = KosKitaColors.DeepNavy.copy(alpha = 0.25f),
-                    focusedLabelColor = KosKitaColors.RoyalBlue,
-                    cursorColor = KosKitaColors.RoyalBlue
-                )
+                shape = RoundedCornerShape(14.dp)
             )
-
-            Spacer(modifier = Modifier.height(14.dp))
 
             OutlinedTextField(
                 value = state.konfirmasiPassword,
                 onValueChange = viewModel::onKonfirmasiChange,
+                modifier = Modifier.fillMaxWidth(),
                 label = { Text("Konfirmasi Password") },
-                placeholder = { Text("Masukkan ulang password") },
+                leadingIcon = {
+                    Icon(Icons.Default.Lock, null)
+                },
+                trailingIcon = {
+                    IconButton(
+                        onClick = {
+                            confirmPasswordVisible =
+                                !confirmPasswordVisible
+                        }
+                    ) {
+                        Icon(
+                            if (confirmPasswordVisible) {
+                                Icons.Default.VisibilityOff
+                            } else {
+                                Icons.Default.Visibility
+                            },
+                            contentDescription = "Tampilkan konfirmasi password"
+                        )
+                    }
+                },
                 visualTransformation = if (confirmPasswordVisible) {
                     VisualTransformation.None
                 } else {
@@ -219,41 +198,11 @@ fun RegisterScreen(
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Password
                 ),
-                trailingIcon = {
-                    IconButton(
-                        onClick = {
-                            confirmPasswordVisible = !confirmPasswordVisible
-                        }
-                    ) {
-                        Icon(
-                            imageVector = if (confirmPasswordVisible) {
-                                Icons.Filled.VisibilityOff
-                            } else {
-                                Icons.Filled.Visibility
-                            },
-                            contentDescription = if (confirmPasswordVisible) {
-                                "Sembunyikan konfirmasi password"
-                            } else {
-                                "Tampilkan konfirmasi password"
-                            },
-                            tint = KosKitaColors.RoyalBlue
-                        )
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = KosKitaColors.RoyalBlue,
-                    unfocusedBorderColor = KosKitaColors.DeepNavy.copy(alpha = 0.25f),
-                    focusedLabelColor = KosKitaColors.RoyalBlue,
-                    cursorColor = KosKitaColors.RoyalBlue
-                )
+                shape = RoundedCornerShape(14.dp)
             )
 
             if (state.error != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-
                 Text(
                     text = state.error!!,
                     color = MaterialTheme.colorScheme.error,
@@ -261,34 +210,27 @@ fun RegisterScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
-
             MorphingLoadingButton(
                 text = "Daftar",
-                isLoading = testLoading,
-                onClick = {
-                    viewModel.register()
-                },
-                enabled = true
+                isLoading = state.isLoading,
+                enabled = !state.isLoading,
+                onClick = viewModel::register,
+                modifier = Modifier.fillMaxWidth()
             )
-
-            Spacer(modifier = Modifier.height(20.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Sudah punya akun?",
-                    color = KosKitaColors.DeepNavy.copy(alpha = 0.7f)
-                )
+                Text("Sudah punya akun?")
 
                 TextButton(
-                    onClick = onNavigateToLogin
+                    onClick = onNavigateToLogin,
+                    enabled = !state.isLoading
                 ) {
                     Text(
-                        text = "Masuk",
+                        "Login",
                         color = KosKitaColors.RoyalBlue,
                         fontWeight = FontWeight.Bold
                     )
