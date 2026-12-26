@@ -16,12 +16,14 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.koskita.data.remote.dto.KeluhanResponse
+import kotlinx.coroutines.Job
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KeluhanScreen(
     role: String,
-    viewModel: KeluhanViewModel = hiltViewModel()
+    viewModel: KeluhanViewModel = hiltViewModel(),
+    onOpenDrawer: () -> Job
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
