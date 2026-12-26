@@ -14,9 +14,10 @@ import javax.inject.Inject
 
 data class PembayaranUiState(
     val isLoading: Boolean = false,
+    val isSubmitting: Boolean = false,
     val data: List<PembayaranResponse> = emptyList(),
-    val error: String? = null,          // gagal load list (menutupi layar)
-    val actionError: String? = null,    // gagal aksi (snackbar)
+    val error: String? = null,
+    val actionError: String? = null,
     val actionSuccess: String? = null,
     val userRole: String = ""
 )
@@ -33,56 +34,161 @@ class PembayaranViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             val role = tokenManager.roleFlow.first() ?: ""
-            _state.value = _state.value.copy(userRole = role)
+
+            _state.value = _state.value.copy(
+                userRole = role
+            )
+
             loadPembayaran()
         }
     }
 
     fun loadPembayaran() {
         viewModelScope.launch {
-            _state.value = _state.value.copy(isLoading = true, error = null)
+            _state.value = _state.value.copy(
+                isLoading = true,
+                error = null
+            )
+
             repository.getPembayaran()
-                .onSuccess { list -> _state.value = _state.value.copy(isLoading = false, data = list) }
-                .onFailure { e -> _state.value = _state.value.copy(isLoading = false, error = e.message) }
+                .onSuccess { list ->
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        data = list,
+                        error = null
+                    )
+                }
+                .onFailure { e ->
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        error = e.message ?: "Gagal mengambil pembayaran"
+                    )
+                }
         }
     }
 
-    fun generateTagihan(bulan: Int, tahun: Int) {
+    fun generateTagihan(
+        bulan: Int,
+        tahun: Int
+    ) {
         viewModelScope.launch {
+            _state.value = _state.value.copy(
+                isSubmitting = true
+            )
+
             repository.generateTagihan(bulan, tahun)
                 .onSuccess {
-                    _state.value = _state.value.copy(actionSuccess = "Tagihan dibuat")
-                    loadPembayaran()
-                }
-                .onFailure { e -> _state.value = _state.value.copy(actionError = e.message) }
-        }
-    }
-
-    fun uploadBukti(id: Int, bytes: ByteArray, mimeType: String) {
-        viewModelScope.launch {
-            repository.uploadBukti(id, bytes, mimeType)
-                .onSuccess {
-                    _state.value = _state.value.copy(actionSuccess = "Bukti berhasil diunggah")
-                    loadPembayaran()
-                }
-                .onFailure { e -> _state.value = _state.value.copy(actionError = e.message) }
-        }
-    }
-
-    fun verifyPembayaran(id: Int, approve: Boolean) {
-        viewModelScope.launch {
-            repository.verifyPembayaran(id, approve)
-                .onSuccess {
                     _state.value = _state.value.copy(
-                        actionSuccess = if (approve) "Pembayaran disetujui" else "Pembayaran ditolak"
+                        isSubmitting = false,
+                        actionSuccess = "Tagihan berhasil dibuat"
                     )
                     loadPembayaran()
                 }
-                .onFailure { e -> _state.value = _state.value.copy(actionError = e.message) }
+                .onFailure { e ->
+                    _state.value = _state.value.copy(
+                        isSubmitting = false,
+                        actionError = e.message ?: "Gagal membuat tagihan"
+                    )
+                }
+        }
+    }
+
+    fun uploadBukti(
+        id: Int,
+        bytes: ByteArray,
+        mimeType: String
+    ) {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(
+                isSubmitting = true
+            )
+
+            repository.uploadBukti(id, bytes, mimeType)
+                .onSuccess {
+                    _state.value = _state.value.copy(
+                        isSubmitting = false,
+                        actionSuccess = "Bukti berhasil diunggah"
+                    )
+                    loadPembayaran()
+                }
+                .onFailure { e ->
+                    _state.value = _state.value.copy(
+                        isSubmitting = false,
+                        actionError = e.message ?: "Gagal mengunggah bukti"
+                    )
+                }
+        }
+    }
+
+    fun verifyPembayaran(
+        id: Int,
+        approve: Boolean,
+        alasanPenolakan: String? = null
+    ) {
+        if (!approve && alasanPenolakan.isNullOrBlank()) {
+            _state.value = _state.value.copy(
+                actionError = "Alasan penolakan wajib diisi"
+            )
+            return
+        }
+
+        viewModelScope.launch {
+            _state.value = _state.value.copy(
+                isSubmitting = true
+            )
+
+            repository.verifyPembayaran(
+                id = id,
+                approve = approve,
+                alasanPenolakan = alasanPenolakan
+            )
+                .onSuccess {
+                    _state.value = _state.value.copy(
+                        isSubmitting = false,
+                        actionSuccess = if (approve) {
+                            "Pembayaran berhasil disetujui"
+                        } else {
+                            "Pembayaran berhasil ditolak"
+                        }
+                    )
+                    loadPembayaran()
+                }
+                .onFailure { e ->
+                    _state.value = _state.value.copy(
+                        isSubmitting = false,
+                        actionError = e.message ?: "Gagal memproses pembayaran"
+                    )
+                }
+        }
+    }
+
+    fun deletePembayaran(id: Int) {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(
+                isSubmitting = true
+            )
+
+            repository.deletePembayaran(id)
+                .onSuccess {
+                    _state.value = _state.value.copy(
+                        isSubmitting = false,
+                        actionSuccess = "Tagihan berhasil dihapus"
+                    )
+                    loadPembayaran()
+                }
+                .onFailure { e ->
+                    _state.value = _state.value.copy(
+                        isSubmitting = false,
+                        actionError = e.message ?: "Gagal menghapus tagihan"
+                    )
+                }
         }
     }
 
     fun clearMessages() {
-        _state.value = _state.value.copy(actionError = null, actionSuccess = null)
+        _state.value = _state.value.copy(
+            actionError = null,
+            actionSuccess = null
+        )
     }
 }
