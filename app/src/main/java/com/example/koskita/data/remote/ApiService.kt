@@ -4,6 +4,8 @@ import com.example.koskita.data.remote.dto.*
 import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.*
+import com.example.koskita.data.remote.dto.FasilitasRequest
+import com.example.koskita.data.remote.dto.FasilitasResponse
 
 interface ApiService {
     // ===== AUTH =====
@@ -69,6 +71,11 @@ interface ApiService {
     @PUT("api/pembayaran/{id}")
     suspend fun updatePembayaran(@Path("id") id: Int, @Body request: UpdatePembayaranRequest): Response<Unit>
 
+    @DELETE("api/pembayaran/{id}")
+    suspend fun deletePembayaran(
+        @Path("id") id: Int
+    ): Response<Unit>
+
     @Multipart
     @POST("api/pembayaran/{id}/bukti")
     suspend fun uploadBukti(@Path("id") id: Int, @Part file: MultipartBody.Part): Response<Unit>
@@ -121,4 +128,12 @@ interface ApiService {
         @Query("role") role: String? = null,
         @Query("belumMenempati") belumMenempati: Boolean? = null
     ): Response<List<UserResponse>>
+
+    @GET("api/fasilitas")
+    suspend fun getFasilitas(): Response<List<FasilitasResponse>>
+
+    @POST("api/fasilitas")
+    suspend fun createFasilitas(
+        @Body request: FasilitasRequest
+    ): Response<FasilitasResponse>
 }
