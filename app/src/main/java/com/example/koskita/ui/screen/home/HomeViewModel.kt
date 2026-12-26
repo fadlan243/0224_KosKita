@@ -39,43 +39,74 @@ class HomeViewModel @Inject constructor(
 
     fun load() {
         viewModelScope.launch {
-            _state.value = _state.value.copy(isLoading = true, error = null)
+            _state.value = _state.value.copy(
+                isLoading = true,
+                error = null
+            )
 
-            val role = tokenManager.roleFlow.first() ?: ""
-            // Fetch pengumuman (semua role)
-            val pengumumanResult = pengumumanRepo.getPengumuman()
-            val pengumumanList = pengumumanResult.getOrNull() ?: emptyList()
+            try {
+                val role = tokenManager.roleFlow.first() ?: ""
 
-            if (role == "Pemilik") {
-                val dashResult = dashboardRepo.getDashboardOwner()
-                dashResult
-                    .onSuccess {
-                        _state.value = _state.value.copy(
-                            isLoading = false, error = null,
-                            ownerDashboard = it, pengumuman = pengumumanList
-                        )
-                    }
-                    .onFailure {
-                        _state.value = _state.value.copy(
-                            isLoading = false, error = it.message,
-                            pengumuman = pengumumanList
-                        )
-                    }
-            } else {
-                val dashResult = dashboardRepo.getDashboardPenghuni()
-                dashResult
-                    .onSuccess {
-                        _state.value = _state.value.copy(
-                            isLoading = false, error = null,
-                            penghuniDashboard = it, pengumuman = pengumumanList
-                        )
-                    }
-                    .onFailure {
-                        _state.value = _state.value.copy(
-                            isLoading = false, error = it.message,
-                            pengumuman = pengumumanList
-                        )
-                    }
+                // Pengumuman digunakan oleh kedua role.
+                val pengumumanResult = pengumumanRepo.getPengumuman()
+                val pengumumanList =
+                    pengumumanResult.getOrNull() ?: emptyList()
+
+                if (role.equals("Pemilik", ignoreCase = true)) {
+
+                    val dashboardResult =
+                        dashboardRepo.getDashboardOwner()
+
+                    dashboardResult
+                        .onSuccess { dashboard ->
+                            _state.value = _state.value.copy(
+                                isLoading = false,
+                                error = null,
+                                ownerDashboard = dashboard,
+                                penghuniDashboard = null,
+                                pengumuman = pengumumanList
+                            )
+                        }
+                        .onFailure { exception ->
+                            _state.value = _state.value.copy(
+                                isLoading = false,
+                                error = exception.message
+                                    ?: "Gagal memuat dashboard Pemilik",
+                                pengumuman = pengumumanList
+                            )
+                        }
+
+                } else {
+
+                    val dashboardResult =
+                        dashboardRepo.getDashboardPenghuni()
+
+                    dashboardResult
+                        .onSuccess { dashboard ->
+                            _state.value = _state.value.copy(
+                                isLoading = false,
+                                error = null,
+                                ownerDashboard = null,
+                                penghuniDashboard = dashboard,
+                                pengumuman = pengumumanList
+                            )
+                        }
+                        .onFailure { exception ->
+                            _state.value = _state.value.copy(
+                                isLoading = false,
+                                error = exception.message
+                                    ?: "Gagal memuat dashboard Penghuni",
+                                pengumuman = pengumumanList
+                            )
+                        }
+                }
+
+            } catch (exception: Exception) {
+                _state.value = _state.value.copy(
+                    isLoading = false,
+                    error = exception.message
+                        ?: "Terjadi kesalahan saat memuat data"
+                )
             }
         }
     }
