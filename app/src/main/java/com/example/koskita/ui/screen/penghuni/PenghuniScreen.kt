@@ -105,9 +105,9 @@ fun PenghuniScreen(
                 viewModel.createPenghuni(userId, kamarId, noHp, tanggalMasuk)
                 showFormScreen = false
             },
-            onUpdate = { nama, noHp, kamarId ->
+            onUpdate = { nama, noHp ->
                 editing?.let { target ->
-                    viewModel.updatePenghuni(target.id, nama, noHp, kamarId)
+                    viewModel.updatePenghuni(target.id, nama, noHp)
                 }
                 editing = null
             }
