@@ -109,18 +109,17 @@ fun PembayaranScreen(
                     item.namaPenghuni.contains(searchNama.trim(), ignoreCase = true)
 
             val bulan = filterBulan.toIntOrNull()
-            val cocokBulan = !isPemilik || filterBulan.isBlank() ||
+            val cocokBulan = filterBulan.isBlank() ||
                     (bulan != null && item.bulan == bulan)
 
-
-            val cocokStatus = !isPemilik || filterStatus == "Semua" ||
+            val cocokStatus = filterStatus == "Semua" ||
                     item.status.equals(filterStatus, ignoreCase = true)
 
             cocokNama && cocokBulan && cocokStatus
         }
     }
 
-    val adaFilterAktif = searchNama.isNotBlank() ||
+    val adaFilterAktif = (isPemilik && searchNama.isNotBlank()) ||
             filterBulan.isNotBlank() ||
             filterStatus != "Semua"
 
@@ -221,45 +220,47 @@ fun PembayaranScreen(
                     }
                 }
 
-                if (isPemilik) {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.Search,
-                                    contentDescription = null,
-                                    tint = DeepNavy,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                                Spacer(modifier = Modifier.width(7.dp))
-                                Text(
-                                    text = "Pencarian dan Filter",
-                                    fontWeight = FontWeight.Bold,
-                                    color = DeepNavy,
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                                Spacer(modifier = Modifier.weight(1f))
-                                if (adaFilterAktif) {
-                                    TextButton(
-                                        onClick = { resetFilter() },
-                                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
-                                    ) {
-                                        Text(
-                                            text = "Reset",
-                                            color = RoyalBlue,
-                                            style = MaterialTheme.typography.labelMedium
-                                        )
-                                    }
+                // Panel Pencarian dan Filter (REQ-BYR-07 & REQ-BYR-13)
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = null,
+                                tint = DeepNavy,
+                                modifier = Modifier.size(19.dp)
+                            )
+                            Spacer(modifier = Modifier.width(7.dp))
+                            Text(
+                                text = "Pencarian dan Filter",
+                                fontWeight = FontWeight.Bold,
+                                color = DeepNavy,
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Spacer(modifier = Modifier.weight(1f))
+                            if (adaFilterAktif) {
+                                TextButton(
+                                    onClick = { resetFilter() },
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                                ) {
+                                    Text(
+                                        text = "Reset",
+                                        color = RoyalBlue,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
                                 }
                             }
+                        }
 
+                        // Kolom Cari Nama Penghuni disembunyikan untuk Penghuni (REQ-BYR-07)
+                        if (isPemilik) {
                             Spacer(modifier = Modifier.height(7.dp))
 
                             OutlinedTextField(
@@ -277,66 +278,66 @@ fun PembayaranScreen(
                                     unfocusedBorderColor = Color(0xFFE2E8F0)
                                 )
                             )
+                        }
 
-                            Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                OutlinedTextField(
-                                    value = filterBulan,
-                                    onValueChange = {
-                                        filterBulan = it.filter(Char::isDigit).take(2)
-                                    },
-                                    modifier = Modifier.weight(0.8f),
-                                    singleLine = true,
-                                    label = { Text("Bulan") },
-                                    placeholder = { Text("1-12") },
-                                    shape = RoundedCornerShape(11.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedBorderColor = RoyalBlue,
-                                        unfocusedBorderColor = Color(0xFFE2E8F0)
-                                    )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = filterBulan,
+                                onValueChange = {
+                                    filterBulan = it.filter(Char::isDigit).take(2)
+                                },
+                                modifier = Modifier.weight(0.8f),
+                                singleLine = true,
+                                label = { Text("Bulan") },
+                                placeholder = { Text("1-12") },
+                                shape = RoundedCornerShape(11.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = RoyalBlue,
+                                    unfocusedBorderColor = Color(0xFFE2E8F0)
                                 )
+                            )
 
-                                Box(modifier = Modifier.weight(1.2f)) {
-                                    OutlinedButton(
-                                        onClick = { showStatusMenu = true },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(56.dp),
-                                        contentPadding = PaddingValues(horizontal = 7.dp),
-                                        shape = RoundedCornerShape(11.dp),
-                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = DeepNavy)
-                                    ) {
-                                        Text(
-                                            text = filterStatus,
-                                            maxLines = 1,
-                                            style = MaterialTheme.typography.labelMedium
-                                        )
-                                        Spacer(modifier = Modifier.width(3.dp))
-                                        Icon(
-                                            imageVector = Icons.Default.FilterAlt,
-                                            contentDescription = "Pilih status",
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
+                            Box(modifier = Modifier.weight(1.2f)) {
+                                OutlinedButton(
+                                    onClick = { showStatusMenu = true },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(56.dp),
+                                    contentPadding = PaddingValues(horizontal = 7.dp),
+                                    shape = RoundedCornerShape(11.dp),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = DeepNavy)
+                                ) {
+                                    Text(
+                                        text = filterStatus,
+                                        maxLines = 1,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                    Spacer(modifier = Modifier.width(3.dp))
+                                    Icon(
+                                        imageVector = Icons.Default.FilterAlt,
+                                        contentDescription = "Pilih status",
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
 
-                                    DropdownMenu(
-                                        expanded = showStatusMenu,
-                                        onDismissRequest = { showStatusMenu = false }
-                                    ) {
-                                        statusOptions.forEach { status ->
-                                            DropdownMenuItem(
-                                                text = { Text(status) },
-                                                onClick = {
-                                                    filterStatus = status
-                                                    showStatusMenu = false
-                                                }
-                                            )
-                                        }
+                                DropdownMenu(
+                                    expanded = showStatusMenu,
+                                    onDismissRequest = { showStatusMenu = false }
+                                ) {
+                                    statusOptions.forEach { status ->
+                                        DropdownMenuItem(
+                                            text = { Text(status) },
+                                            onClick = {
+                                                filterStatus = status
+                                                showStatusMenu = false
+                                            }
+                                        )
                                     }
                                 }
                             }
@@ -408,7 +409,7 @@ fun PembayaranScreen(
                             EmptyPembayaran(
                                 title = "Pembayaran tidak ditemukan",
                                 description = "Coba ubah kata kunci atau filter pencarian.",
-                                onReset = if (isPemilik) { { resetFilter() } } else null
+                                onReset = { resetFilter() }
                             )
                         }
                         else -> {
