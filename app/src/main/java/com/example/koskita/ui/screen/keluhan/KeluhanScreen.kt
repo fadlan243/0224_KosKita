@@ -1,4 +1,3 @@
-
 package com.example.koskita.ui.screen.keluhan
 
 import androidx.compose.animation.AnimatedVisibility
@@ -41,6 +40,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.koskita.data.remote.dto.KeluhanResponse
 import kotlinx.coroutines.delay
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private val DeepNavy = Color(0xFF0D2C54)
 private val RoyalBlue = Color(0xFF2563EB)
@@ -48,6 +51,16 @@ private val RoyalGold = Color(0xFFF59E0B)
 private val Green = Color(0xFF10B981)
 private val BackgroundColor = Color(0xFFF4F7FC)
 private val DangerRed = Color(0xFFDC2626)
+
+internal fun formatTanggalKeluhan(raw: String?): String {
+    if (raw.isNullOrBlank()) return "Belum tercatat"
+    val outFormatter = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", Locale("id", "ID"))
+    return runCatching {
+        OffsetDateTime.parse(raw).toLocalDateTime().format(outFormatter)
+    }.recoverCatching {
+        LocalDateTime.parse(raw).format(outFormatter)
+    }.getOrElse { raw }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -242,14 +255,14 @@ fun KeluhanScreen(
                             }
                         }
 
-                        // SEARCH
+                        // SEARCH (REQ-KLH-11: Judul atau Status)
                         item {
                             OutlinedTextField(
                                 value = searchQuery,
                                 onValueChange = { searchQuery = it },
                                 modifier = Modifier.fillMaxWidth(),
                                 placeholder = {
-                                    Text("Cari judul atau isi keluhan...")
+                                    Text("Cari judul keluhan...")
                                 },
                                 leadingIcon = {
                                     Icon(
@@ -445,7 +458,7 @@ fun KeluhanScreen(
                     )
 
                     Text(
-                        keluhan.createdAt,
+                        formatTanggalKeluhan(keluhan.createdAt),
                         fontSize = 11.sp,
                         color = Color.Gray
                     )
@@ -762,7 +775,7 @@ private fun KeluhanCard(
                     )
 
                     Text(
-                        keluhan.createdAt,
+                        formatTanggalKeluhan(keluhan.createdAt),
                         color = Color.Gray,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -835,7 +848,7 @@ private fun KeluhanCard(
 
         // ACTION ROW MUNCUL DI BAWAH KARTU
         AnimatedVisibility(
-            visible = revealed && (isPemilik || !isPemilik),
+            visible = revealed,
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically()
         ) {
@@ -1286,7 +1299,9 @@ private fun TanggapanKeluhanDialog(
     }
 
     var status by remember(keluhan.id) {
-        mutableStateOf(keluhan.status)
+        mutableStateOf(
+            if (keluhan.status.equals("Selesai", true)) "Selesai" else "Diproses"
+        )
     }
 
     var error by remember {
@@ -1332,7 +1347,7 @@ private fun TanggapanKeluhanDialog(
                     color = DeepNavy
                 )
 
-                listOf("Baru", "Diproses", "Selesai").forEach { pilihan ->
+                listOf("Diproses", "Selesai").forEach { pilihan ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
