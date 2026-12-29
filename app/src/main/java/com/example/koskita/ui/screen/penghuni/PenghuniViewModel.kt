@@ -160,8 +160,7 @@ class PenghuniViewModel @Inject constructor(
     fun updatePenghuni(
         id: Int,
         namaLengkap: String,
-        noHp: String,
-        kamarId: Int? = null
+        noHp: String
     ) {
         viewModelScope.launch {
             _state.value = _state.value.copy(
@@ -187,38 +186,13 @@ class PenghuniViewModel @Inject constructor(
                     return@launch
                 }
 
-                if (kamarId != null) {
-                    val moveResult = repository.pindahKamar(
-                        id = id,
-                        request = PindahKamarRequest(
-                            kamarId = kamarId
-                        )
-                    )
-
-                    if (moveResult.isFailure) {
-                        _state.value = _state.value.copy(
-                            isSubmitting = false,
-                            error = moveResult.exceptionOrNull()?.message
-                                ?: "Data diperbarui, tetapi pindah kamar gagal."
-                        )
-                        loadPenghuni()
-                        loadFormOptions()
-                        return@launch
-                    }
-                }
-
                 _state.value = _state.value.copy(
                     isSubmitting = false,
-                    actionSuccess = if (kamarId != null) {
-                        "Data penghuni dan kamar berhasil diperbarui"
-                    } else {
-                        "Data penghuni berhasil diperbarui"
-                    }
+                    actionSuccess = "Data penghuni berhasil diperbarui"
                 )
 
                 loadPenghuni()
                 loadFormOptions()
-
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isSubmitting = false,
