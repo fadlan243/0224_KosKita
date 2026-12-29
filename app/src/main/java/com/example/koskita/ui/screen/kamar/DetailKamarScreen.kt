@@ -3,22 +3,20 @@ package com.example.koskita.ui.screen.kamar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,6 +48,8 @@ fun DetailKamarScreen(
 
     val kamar = kamarState.data.firstOrNull { it.id == kamarId }
 
+    val fotoKamar = kamar?.fotoPath
+
     val penghuniAktif = penghuniState.data.firstOrNull {
         it.kamarId == kamarId && it.status == "Aktif"
     }
@@ -66,11 +66,12 @@ fun DetailKamarScreen(
             .fillMaxSize()
             .background(DetailBackground)
     ) {
+        // Bar navigasi kembali (tanpa menduplikasi judul TopAppBar global "Detail Kamar")
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color.White)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
@@ -81,19 +82,11 @@ fun DetailKamarScreen(
                 )
             }
 
-            Column {
-                Text(
-                    "Detail Kamar",
-                    color = DetailNavy,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Text(
-                    "Informasi lengkap kamar kos",
-                    color = Color.Gray,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
+            Text(
+                "Informasi lengkap kamar kos",
+                color = Color.Gray,
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
 
         when {
@@ -120,9 +113,13 @@ fun DetailKamarScreen(
                             kamarState.error ?: "Gagal memuat kamar.",
                             color = DetailRed
                         )
+
                         Spacer(Modifier.height(12.dp))
+
                         Button(
-                            onClick = { kamarViewModel.loadKamar() }
+                            onClick = {
+                                kamarViewModel.loadKamar()
+                            }
                         ) {
                             Text("Coba Lagi")
                         }
@@ -145,11 +142,14 @@ fun DetailKamarScreen(
             else -> {
                 DetailKamarContent(
                     kamar = kamar,
+                    fotoKamar = fotoKamar,
                     namaPenghuni = penghuniAktif?.namaLengkap,
                     role = kamarState.userRole,
                     isTandaiKeluarLoading = penghuniState.isLoading,
                     actionError = penghuniState.error,
-                    onEdit = { showEditDialog = true },
+                    onEdit = {
+                        showEditDialog = true
+                    },
                     onTandaiKeluar = {
                         showTandaiKeluarDialog = true
                     }
@@ -158,26 +158,26 @@ fun DetailKamarScreen(
         }
     }
 
+    // Dialog Edit Kamar
     if (showEditDialog && kamar != null) {
         KamarFormDialog(
             initial = kamar,
-            fasilitasList = kamarState.fasilitas,
-            isLoadingFasilitas = kamarState.isLoadingFasilitas,
-            isAddingFasilitas = kamarState.isAddingFasilitas,
-            fasilitasError = kamarState.fasilitasError,
-            onAddFasilitas = kamarViewModel::createFasilitas,
-            onClearFasilitasError = kamarViewModel::clearFasilitasError,
             onDismiss = {
                 showEditDialog = false
-                kamarViewModel.clearFasilitasError()
             },
-            onSubmit = { request ->
-                kamarViewModel.updateKamar(kamar.id, request)
+            onSubmit = { request, foto ->
+                kamarViewModel.updateKamarWithFoto(
+                    id = kamar.id,
+                    request = request,
+                    foto = foto
+                )
+
                 showEditDialog = false
             }
         )
     }
 
+    // Dialog konfirmasi penghuni keluar
     if (showTandaiKeluarDialog && penghuniAktif != null) {
         AlertDialog(
             onDismissRequest = {
@@ -213,7 +213,9 @@ fun DetailKamarScreen(
             },
             dismissButton = {
                 TextButton(
-                    onClick = { showTandaiKeluarDialog = false }
+                    onClick = {
+                        showTandaiKeluarDialog = false
+                    }
                 ) {
                     Text("Batal", color = DetailNavy)
                 }
@@ -225,6 +227,7 @@ fun DetailKamarScreen(
 @Composable
 private fun DetailKamarContent(
     kamar: KamarResponse,
+    fotoKamar: String?,
     namaPenghuni: String?,
     role: String,
     isTandaiKeluarLoading: Boolean,
@@ -256,20 +259,10 @@ private fun DetailKamarContent(
                     .padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(90.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.13f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.Home,
-                        contentDescription = null,
-                        tint = DetailGold,
-                        modifier = Modifier.size(48.dp)
-                    )
-                }
+                KamarFoto(
+                    fotoPath = fotoKamar,
+                    modifier = Modifier.size(180.dp)
+                )
 
                 Spacer(Modifier.height(14.dp))
 
@@ -277,12 +270,16 @@ private fun DetailKamarContent(
                     "Kamar ${kamar.nomorKamar}",
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.headlineMedium
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.headlineSmall
                 )
+
+                Spacer(Modifier.height(4.dp))
 
                 Text(
                     kamar.tipe,
                     color = Color.White.copy(alpha = 0.8f),
+                    textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodyMedium
                 )
 
@@ -376,7 +373,9 @@ private fun DetailKamarContent(
                             tint = DetailBlue,
                             modifier = Modifier.size(20.dp)
                         )
+
                         Spacer(Modifier.width(10.dp))
+
                         Text(
                             facility,
                             color = DetailNavy,
@@ -398,7 +397,9 @@ private fun DetailKamarContent(
                         contentDescription = null,
                         tint = DetailBlue
                     )
+
                     Spacer(Modifier.width(10.dp))
+
                     Text(
                         namaPenghuni,
                         color = DetailNavy,
@@ -438,14 +439,17 @@ private fun DetailKamarContent(
                             color = Color.White,
                             strokeWidth = 2.dp
                         )
+
                         Spacer(Modifier.width(8.dp))
                     } else {
                         Icon(
                             Icons.Default.Logout,
                             contentDescription = null
                         )
+
                         Spacer(Modifier.width(8.dp))
                     }
+
                     Text("Tandai Keluar")
                 }
             }
@@ -486,6 +490,7 @@ private fun DetailSectionCard(
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium
             )
+
             content()
         }
     }
@@ -505,6 +510,7 @@ private fun DetailInfoRow(
             color = Color.Gray,
             style = MaterialTheme.typography.labelMedium
         )
+
         Text(
             value,
             color = DetailNavy,

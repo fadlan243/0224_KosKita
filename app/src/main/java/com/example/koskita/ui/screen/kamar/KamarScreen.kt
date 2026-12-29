@@ -1,10 +1,20 @@
 package com.example.koskita.ui.screen.kamar
 
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -12,15 +22,21 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -30,28 +46,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.koskita.data.remote.dto.FasilitasResponse
 import com.example.koskita.data.remote.dto.KamarRequest
 import com.example.koskita.data.remote.dto.KamarResponse
+import com.example.koskita.utils.ImageUtils
 import kotlinx.coroutines.delay
+import okhttp3.MultipartBody
 import java.text.NumberFormat
 import java.util.Locale
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.animation.*
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 
 private val DeepNavy = Color(0xFF0D2C54)
 private val RoyalBlue = Color(0xFF2563EB)
@@ -72,8 +83,22 @@ fun KamarScreen(
     var editingKamar by remember { mutableStateOf<KamarResponse?>(null) }
     var deletingKamar by remember { mutableStateOf<KamarResponse?>(null) }
     var showInitialSkeleton by remember { mutableStateOf(true) }
+    var searchQuery by remember { mutableStateOf("") }
 
     val isPemilik = state.userRole.equals("Pemilik", ignoreCase = true)
+
+    val filteredKamar = remember(state.data, searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) {
+            state.data
+        } else {
+            state.data.filter { kamar ->
+                kamar.nomorKamar.contains(q, ignoreCase = true) ||
+                        kamar.tipe.contains(q, ignoreCase = true) ||
+                        kamar.status.contains(q, ignoreCase = true)
+            }
+        }
+    }
 
     LaunchedEffect(Unit) {
         delay(700)
@@ -92,7 +117,7 @@ fun KamarScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    items(5) {
+                    items(4) {
                         KamarSkeletonCard()
                     }
                 }
@@ -118,7 +143,8 @@ fun KamarScreen(
                     Text(
                         "Gagal memuat data kamar",
                         fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleMedium
+                        style = MaterialTheme.typography.titleMedium,
+                        color = DeepNavy
                     )
 
                     Text(
@@ -128,7 +154,10 @@ fun KamarScreen(
 
                     Spacer(Modifier.height(16.dp))
 
-                    Button(onClick = { viewModel.loadKamar() }) {
+                    Button(
+                        onClick = { viewModel.loadKamar() },
+                        colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue)
+                    ) {
                         Icon(Icons.Default.Refresh, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
                         Text("Coba Lagi")
@@ -163,43 +192,114 @@ fun KamarScreen(
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         item {
-                            Column {
-                                Text(
-                                    "Daftar Kamar",
-                                    style = MaterialTheme.typography.headlineSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = DeepNavy
-                                )
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Column {
+                                    Text(
+                                        "Daftar Kamar",
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = DeepNavy
+                                    )
 
-                                Text(
-                                    if (isPemilik) {
-                                        "Kelola informasi dan status kamar kos."
-                                    } else {
-                                        "Lihat informasi dan ketersediaan kamar."
+                                    Text(
+                                        if (isPemilik) {
+                                            "Kelola informasi dan status kamar kos."
+                                        } else {
+                                            "Lihat informasi dan ketersediaan kamar."
+                                        },
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = Color.Gray
+                                    )
+                                }
+
+                                // Kolom Search sesuai REQ-KMR-09 & UI-06
+                                OutlinedTextField(
+                                    value = searchQuery,
+                                    onValueChange = { searchQuery = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = {
+                                        Text("Cari nomor, tipe, atau status kamar...")
                                     },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = Color.Gray
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Default.Search,
+                                            contentDescription = "Cari",
+                                            tint = RoyalBlue
+                                        )
+                                    },
+                                    trailingIcon = {
+                                        if (searchQuery.isNotEmpty()) {
+                                            IconButton(onClick = { searchQuery = "" }) {
+                                                Icon(
+                                                    Icons.Default.Close,
+                                                    contentDescription = "Hapus pencarian",
+                                                    tint = Color.Gray
+                                                )
+                                            }
+                                        }
+                                    },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedContainerColor = Color.White,
+                                        unfocusedContainerColor = Color.White,
+                                        focusedBorderColor = RoyalBlue,
+                                        unfocusedBorderColor = Color(0xFFD8E0EC),
+                                        focusedTextColor = DeepNavy,
+                                        unfocusedTextColor = DeepNavy,
+                                        cursorColor = RoyalBlue
+                                    )
                                 )
                             }
                         }
 
-                        items(
-                            items = state.data,
-                            key = { it.id }
-                        ) { kamar ->
-                            KamarAnimatedItem {
-                                KamarCard(
-                                    kamar = kamar,
-                                    isPemilik = isPemilik,
-                                    onDetail = { onKamarClick(kamar.id) },
-                                    onEdit = {
-                                        editingKamar = kamar
-                                        showFormDialog = true
-                                    },
-                                    onDelete = {
-                                        deletingKamar = kamar
-                                    }
-                                )
+                        if (filteredKamar.isEmpty()) {
+                            item {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 48.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Search,
+                                        contentDescription = null,
+                                        tint = RoyalBlue,
+                                        modifier = Modifier.size(48.dp)
+                                    )
+                                    Text(
+                                        "Kamar Tidak Ditemukan",
+                                        color = DeepNavy,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        "Coba gunakan kata kunci nomor, tipe, atau status lain.",
+                                        color = Color.Gray,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                        } else {
+                            items(
+                                items = filteredKamar,
+                                key = { it.id }
+                            ) { kamar ->
+                                KamarAnimatedItem {
+                                    KamarCard(
+                                        kamar = kamar,
+                                        isPemilik = isPemilik,
+                                        onDetail = { onKamarClick(kamar.id) },
+                                        onEdit = {
+                                            editingKamar = kamar
+                                            showFormDialog = true
+                                        },
+                                        onDelete = {
+                                            deletingKamar = kamar
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -227,21 +327,21 @@ fun KamarScreen(
     if (showFormDialog) {
         KamarFormDialog(
             initial = editingKamar,
-            fasilitasList = state.fasilitas,
-            isLoadingFasilitas = state.isLoadingFasilitas,
-            isAddingFasilitas = state.isAddingFasilitas,
-            fasilitasError = state.fasilitasError,
-            onAddFasilitas = viewModel::createFasilitas,
-            onClearFasilitasError = viewModel::clearFasilitasError,
             onDismiss = {
                 showFormDialog = false
-                viewModel.clearFasilitasError()
             },
-            onSubmit = { request ->
+            onSubmit = { request, foto ->
                 if (editingKamar != null) {
-                    viewModel.updateKamar(editingKamar!!.id, request)
+                    viewModel.updateKamarWithFoto(
+                        id = editingKamar!!.id,
+                        request = request,
+                        foto = foto
+                    )
                 } else {
-                    viewModel.createKamar(request)
+                    viewModel.createKamarWithFoto(
+                        request = request,
+                        foto = foto
+                    )
                 }
 
                 showFormDialog = false
@@ -252,30 +352,39 @@ fun KamarScreen(
     if (deletingKamar != null) {
         AlertDialog(
             onDismissRequest = { deletingKamar = null },
+            shape = RoundedCornerShape(22.dp),
+            containerColor = Color.White,
             title = {
-                Text("Hapus Kamar", fontWeight = FontWeight.Bold)
+                Text(
+                    "Hapus Kamar",
+                    fontWeight = FontWeight.Bold,
+                    color = DeepNavy
+                )
             },
             text = {
                 Text(
                     "Apakah kamu yakin ingin menghapus kamar " +
-                            "${deletingKamar?.nomorKamar}?"
+                            "${deletingKamar?.nomorKamar}?",
+                    color = Color.DarkGray
                 )
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         deletingKamar?.let {
                             viewModel.deleteKamar(it.id)
                         }
                         deletingKamar = null
-                    }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = DangerRed)
                 ) {
-                    Text("Hapus", color = DangerRed)
+                    Text("Hapus", color = Color.White)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { deletingKamar = null }) {
-                    Text("Batal")
+                    Text("Batal", color = DeepNavy)
                 }
             }
         )
@@ -284,11 +393,28 @@ fun KamarScreen(
     if (state.actionError != null) {
         AlertDialog(
             onDismissRequest = { viewModel.clearActionError() },
-            title = { Text("Operasi Gagal") },
-            text = { Text(state.actionError ?: "Terjadi kesalahan.") },
+            shape = RoundedCornerShape(22.dp),
+            containerColor = Color.White,
+            title = {
+                Text(
+                    "Operasi Gagal",
+                    fontWeight = FontWeight.Bold,
+                    color = DeepNavy
+                )
+            },
+            text = {
+                Text(
+                    state.actionError ?: "Terjadi kesalahan.",
+                    color = Color.DarkGray
+                )
+            },
             confirmButton = {
-                TextButton(onClick = { viewModel.clearActionError() }) {
-                    Text("Mengerti")
+                Button(
+                    onClick = { viewModel.clearActionError() },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue)
+                ) {
+                    Text("Mengerti", color = Color.White)
                 }
             }
         )
@@ -307,13 +433,13 @@ private fun KamarAnimatedItem(
 
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(450, easing = FastOutSlowInEasing),
+        animationSpec = tween(300, easing = FastOutSlowInEasing),
         label = "kamarAlpha"
     )
 
     val translationY by animateFloatAsState(
-        targetValue = if (visible) 0f else 35f,
-        animationSpec = tween(450, easing = FastOutSlowInEasing),
+        targetValue = if (visible) 0f else 28f,
+        animationSpec = tween(300, easing = FastOutSlowInEasing),
         label = "kamarTranslation"
     )
 
@@ -368,27 +494,35 @@ private fun KamarCard(
             elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
         ) {
             Column {
+                // FOTO KAMAR PADA DAFTAR KAMAR
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(125.dp)
+                        .height(160.dp)
                         .background(
-                            Brush.linearGradient(listOf(DeepNavy, RoyalBlue))
+                            Brush.linearGradient(
+                                listOf(DeepNavy, RoyalBlue)
+                            )
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        Icons.Default.Home,
-                        contentDescription = "Kamar",
-                        tint = Color.White,
-                        modifier = Modifier.size(56.dp)
+                    KamarFoto(
+                        fotoPath = kamar.fotoPath,
+                        modifier = Modifier.fillMaxSize()
+                    )
+
+                    // Lapisan tipis agar label status tetap terlihat.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.08f))
                     )
 
                     Surface(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
                             .padding(12.dp),
-                        color = statusColor.copy(alpha = 0.18f),
+                        color = statusColor.copy(alpha = 0.90f),
                         shape = RoundedCornerShape(30.dp)
                     ) {
                         Text(
@@ -641,7 +775,10 @@ private fun EmptyKamarState(
         if (isPemilik) {
             Spacer(Modifier.height(18.dp))
 
-            Button(onClick = onAddClick) {
+            Button(
+                onClick = onAddClick,
+                colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue)
+            ) {
                 Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text("Tambah Kamar")
@@ -653,16 +790,11 @@ private fun EmptyKamarState(
 @Composable
 fun KamarFormDialog(
     initial: KamarResponse?,
-    fasilitasList: List<FasilitasResponse>,
-    isLoadingFasilitas: Boolean,
-    isAddingFasilitas: Boolean,
-    fasilitasError: String?,
-    onAddFasilitas: (String) -> Unit,
-    onClearFasilitasError: () -> Unit,
     onDismiss: () -> Unit,
-    onSubmit: (KamarRequest) -> Unit
+    onSubmit: (KamarRequest, MultipartBody.Part?) -> Unit
 ) {
     val tipeOptions = listOf("Standard", "Deluxe", "VIP")
+    val context = LocalContext.current
 
     var nomor by remember(initial) {
         mutableStateOf(initial?.nomorKamar ?: "")
@@ -682,6 +814,19 @@ fun KamarFormDialog(
         mutableStateOf(initial?.status ?: "Kosong")
     }
 
+    // Daftar fasilitas lokal, bukan data dari endpoint atau tabel database.
+    val facilityOptions = remember {
+        mutableStateListOf(
+            "WiFi",
+            "AC",
+            "Kamar Mandi Dalam",
+            "Lemari",
+            "Kasur",
+            "Meja Belajar",
+            "Balkon"
+        )
+    }
+
     val selectedFacilities = remember(initial) {
         mutableStateListOf<String>().apply {
             initial?.fasilitas
@@ -689,6 +834,43 @@ fun KamarFormDialog(
                 ?.map { it.trim() }
                 ?.filter { it.isNotBlank() }
                 ?.forEach { add(it) }
+        }
+    }
+
+    // Pertahankan fasilitas khusus yang sebelumnya tersimpan pada kamar.
+    LaunchedEffect(initial) {
+        selectedFacilities.forEach { selected ->
+            if (facilityOptions.none {
+                    it.equals(selected, ignoreCase = true)
+                }
+            ) {
+                facilityOptions.add(selected)
+            }
+        }
+    }
+
+    var selectedFotoUri by remember(initial) {
+        mutableStateOf<Uri?>(null)
+    }
+
+    var fotoError by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    val fotoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        selectedFotoUri = uri
+        fotoError = null
+    }
+
+    val previewBitmap = remember(selectedFotoUri) {
+        selectedFotoUri?.let { uri ->
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use {
+                    BitmapFactory.decodeStream(it)?.asImageBitmap()
+                }
+            }.getOrNull()
         }
     }
 
@@ -704,43 +886,12 @@ fun KamarFormDialog(
         mutableStateOf("")
     }
 
-    var pendingFacilityName by remember {
+    var facilityError by remember {
         mutableStateOf<String?>(null)
     }
 
     var validationError by remember {
         mutableStateOf<String?>(null)
-    }
-
-    // Otomatis memilih fasilitas setelah berhasil disimpan.
-    LaunchedEffect(fasilitasList, pendingFacilityName) {
-        val pending = pendingFacilityName
-            ?: return@LaunchedEffect
-
-        val created = fasilitasList.firstOrNull {
-            it.namaFasilitas.equals(
-                pending,
-                ignoreCase = true
-            )
-        }
-
-        if (created != null) {
-            if (selectedFacilities.none {
-                    it.equals(
-                        created.namaFasilitas,
-                        ignoreCase = true
-                    )
-                }
-            ) {
-                selectedFacilities.add(
-                    created.namaFasilitas
-                )
-            }
-
-            pendingFacilityName = null
-            newFacilityName = ""
-            showAddFacilityInput = false
-        }
     }
 
     AlertDialog(
@@ -753,11 +904,7 @@ fun KamarFormDialog(
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Text(
-                    text = if (initial == null) {
-                        "Tambah Kamar"
-                    } else {
-                        "Edit Kamar"
-                    },
+                    text = if (initial == null) "Tambah Kamar" else "Edit Kamar",
                     color = DeepNavy,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.headlineSmall
@@ -779,40 +926,22 @@ fun KamarFormDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-
-                // =====================================
-                // INFORMASI KAMAR
-                // =====================================
-
-                FormSectionCard(
-                    title = "Informasi Kamar"
-                ) {
-
+                FormSectionCard(title = "Informasi Kamar") {
                     OutlinedTextField(
                         value = nomor,
                         onValueChange = {
-                            nomor = it.uppercase().take(10)
+                            nomor = it.uppercase().take(20)
                             validationError = null
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        label = {
-                            Text("Nomor Kamar")
-                        },
-                        placeholder = {
-                            Text("Contoh: A01")
-                        },
+                        label = { Text("Nomor Kamar") },
+                        placeholder = { Text("Contoh: A01") },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         colors = kosKitaFieldColors()
                     )
 
-                    // =================================
-                    // DROPDOWN TIPE KAMAR
-                    // =================================
-
-                    Box(
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -823,11 +952,8 @@ fun KamarFormDialog(
                             color = Color.White,
                             border = BorderStroke(
                                 width = 1.dp,
-                                color = if (expandedTipe) {
-                                    RoyalBlue
-                                } else {
-                                    Color(0xFFD8E0EC)
-                                }
+                                color = if (expandedTipe) RoyalBlue
+                                else Color(0xFFD8E0EC)
                             )
                         ) {
                             Row(
@@ -837,39 +963,27 @@ fun KamarFormDialog(
                                 ),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(
-                                    modifier = Modifier.weight(1f)
-                                ) {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Tipe Kamar",
-                                        color = if (expandedTipe) {
-                                            RoyalBlue
-                                        } else {
-                                            Color.Gray
-                                        },
+                                        "Tipe Kamar",
+                                        color = if (expandedTipe) RoyalBlue
+                                        else Color.Gray,
                                         style = MaterialTheme.typography.labelSmall
                                     )
 
-                                    Spacer(
-                                        modifier = Modifier.height(4.dp)
-                                    )
+                                    Spacer(Modifier.height(4.dp))
 
                                     Text(
-                                        text = tipe.ifBlank {
-                                            "Pilih tipe kamar"
-                                        },
-                                        color = if (tipe.isBlank()) {
-                                            Color.Gray
-                                        } else {
-                                            DeepNavy
-                                        },
+                                        tipe.ifBlank { "Pilih tipe kamar" },
+                                        color = if (tipe.isBlank()) Color.Gray
+                                        else DeepNavy,
                                         fontWeight = FontWeight.Medium,
                                         style = MaterialTheme.typography.bodyLarge
                                     )
                                 }
 
                                 Icon(
-                                    imageVector = Icons.Default.ArrowDropDown,
+                                    imageVector = Icons.Default.KeyboardArrowDown,
                                     contentDescription = "Pilih tipe kamar",
                                     tint = RoyalBlue
                                 )
@@ -878,19 +992,16 @@ fun KamarFormDialog(
 
                         DropdownMenu(
                             expanded = expandedTipe,
-                            onDismissRequest = {
-                                expandedTipe = false
-                            },
+                            onDismissRequest = { expandedTipe = false },
                             modifier = Modifier
                                 .fillMaxWidth(0.85f)
                                 .background(Color.White)
                         ) {
                             tipeOptions.forEach { option ->
-
                                 DropdownMenuItem(
                                     text = {
                                         Text(
-                                            text = option,
+                                            option,
                                             color = DeepNavy,
                                             fontWeight = if (tipe == option) {
                                                 FontWeight.Bold
@@ -907,7 +1018,7 @@ fun KamarFormDialog(
                                     trailingIcon = {
                                         if (tipe == option) {
                                             Icon(
-                                                imageVector = Icons.Default.CheckCircle,
+                                                Icons.Default.CheckCircle,
                                                 contentDescription = "Terpilih",
                                                 tint = RoyalBlue
                                             )
@@ -918,10 +1029,6 @@ fun KamarFormDialog(
                         }
                     }
 
-                    // =================================
-                    // HARGA KAMAR
-                    // =================================
-
                     OutlinedTextField(
                         value = harga,
                         onValueChange = {
@@ -931,15 +1038,11 @@ fun KamarFormDialog(
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        label = {
-                            Text("Harga per Bulan")
-                        },
-                        placeholder = {
-                            Text("Contoh: 750000")
-                        },
+                        label = { Text("Harga per Bulan") },
+                        placeholder = { Text("Contoh: 750000") },
                         leadingIcon = {
                             Text(
-                                text = "Rp",
+                                "Rp",
                                 color = DeepNavy,
                                 fontWeight = FontWeight.Bold
                             )
@@ -953,126 +1056,189 @@ fun KamarFormDialog(
                     )
                 }
 
-                // =====================================
-                // FASILITAS KAMAR
-                // =====================================
+                // FOTO KAMAR
+                FormSectionCard(title = "Foto Kamar") {
+                    Text(
+                        text = "Pilih foto kamar dengan format JPG atau PNG. Maksimal 2 MB per foto.",
+                        color = Color.Gray,
+                        style = MaterialTheme.typography.bodySmall
+                    )
 
-                FormSectionCard(
-                    title = "Fasilitas Kamar"
-                ) {
+                    if (previewBitmap != null) {
+                        Image(
+                            bitmap = previewBitmap,
+                            contentDescription = "Preview foto kamar",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(170.dp)
+                                .clip(RoundedCornerShape(14.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(130.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(BackgroundColor),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Home,
+                                    contentDescription = null,
+                                    tint = RoyalBlue,
+                                    modifier = Modifier.size(38.dp)
+                                )
+                                Text(
+                                    "Belum ada foto dipilih",
+                                    color = Color.Gray,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
 
+                    Button(
+                        onClick = {
+                            fotoPicker.launch("image/*")
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(13.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = DeepNavy
+                        )
+                    ) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = null
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            if (selectedFotoUri == null) {
+                                "Pilih Foto dari Galeri"
+                            } else {
+                                "Ganti Foto"
+                            }
+                        )
+                    }
+
+                    if (selectedFotoUri != null) {
+                        TextButton(
+                            onClick = {
+                                selectedFotoUri = null
+                                fotoError = null
+                            },
+                            modifier = Modifier.align(Alignment.End)
+                        ) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = null,
+                                tint = DangerRed
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                "Hapus pilihan foto",
+                                color = DangerRed
+                            )
+                        }
+                    }
+
+                    if (fotoError != null) {
+                        Text(
+                            text = fotoError.orEmpty(),
+                            color = DangerRed,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+
+                    if (initial?.fotoPath != null && selectedFotoUri == null) {
+                        Text(
+                            text = "Kamar ini sudah memiliki data foto. Pilih foto baru jika ingin menggantinya.",
+                            color = Color.Gray,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+
+                // FASILITAS KAMAR - LOKAL
+                FormSectionCard(title = "Fasilitas Kamar") {
                     Text(
                         text = "Pilih fasilitas yang tersedia di kamar.",
                         color = Color.Gray,
                         style = MaterialTheme.typography.bodySmall
                     )
 
-                    if (isLoadingFasilitas) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(BackgroundColor)
+                            .padding(8.dp)
+                    ) {
+                        facilityOptions.forEach { facility ->
+                            val checked = selectedFacilities.any {
+                                it.equals(facility, ignoreCase = true)
+                            }
 
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(18.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(
-                                color = RoyalBlue,
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
-
-                    } else if (fasilitasList.isEmpty()) {
-
-                        Text(
-                            text = "Belum ada fasilitas yang tersedia.",
-                            color = Color.Gray,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-
-                    } else {
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(BackgroundColor)
-                                .padding(8.dp)
-                        ) {
-                            fasilitasList.forEach { fasilitas ->
-
-                                val checked = selectedFacilities.any {
-                                    it.equals(
-                                        fasilitas.namaFasilitas,
-                                        ignoreCase = true
-                                    )
-                                }
-
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable {
-                                            if (checked) {
-                                                selectedFacilities.removeAll {
-                                                    it.equals(
-                                                        fasilitas.namaFasilitas,
-                                                        ignoreCase = true
-                                                    )
-                                                }
-                                            } else {
-                                                selectedFacilities.add(
-                                                    fasilitas.namaFasilitas
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        if (checked) {
+                                            selectedFacilities.removeAll {
+                                                it.equals(
+                                                    facility,
+                                                    ignoreCase = true
+                                                )
+                                            }
+                                        } else {
+                                            selectedFacilities.add(facility)
+                                        }
+                                    }
+                                    .padding(
+                                        horizontal = 8.dp,
+                                        vertical = 4.dp
+                                    ),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = { selected ->
+                                        if (selected && !checked) {
+                                            selectedFacilities.add(facility)
+                                        } else if (!selected) {
+                                            selectedFacilities.removeAll {
+                                                it.equals(
+                                                    facility,
+                                                    ignoreCase = true
                                                 )
                                             }
                                         }
-                                        .padding(
-                                            horizontal = 8.dp,
-                                            vertical = 4.dp
-                                        ),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Checkbox(
-                                        checked = checked,
-                                        onCheckedChange = { selected ->
-                                            if (selected && !checked) {
-                                                selectedFacilities.add(
-                                                    fasilitas.namaFasilitas
-                                                )
-                                            } else if (!selected) {
-                                                selectedFacilities.removeAll {
-                                                    it.equals(
-                                                        fasilitas.namaFasilitas,
-                                                        ignoreCase = true
-                                                    )
-                                                }
-                                            }
-                                        },
-                                        colors = CheckboxDefaults.colors(
-                                            checkedColor = RoyalBlue
-                                        )
+                                    },
+                                    colors = CheckboxDefaults.colors(
+                                        checkedColor = RoyalBlue
                                     )
+                                )
 
-                                    Text(
-                                        text = fasilitas.namaFasilitas,
-                                        color = DeepNavy,
-                                        style = MaterialTheme.typography.bodyMedium
-                                    )
-                                }
+                                Text(
+                                    text = facility,
+                                    color = DeepNavy,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
                             }
                         }
                     }
 
-                    // =================================
-                    // TOMBOL TAMBAH FASILITAS
-                    // =================================
-
                     Button(
                         onClick = {
-                            showAddFacilityInput =
-                                !showAddFacilityInput
-
+                            showAddFacilityInput = !showAddFacilityInput
                             newFacilityName = ""
-                            onClearFasilitasError()
+                            facilityError = null
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(13.dp),
@@ -1092,17 +1258,13 @@ fun KamarFormDialog(
                         Spacer(Modifier.width(8.dp))
 
                         Text(
-                            text = if (showAddFacilityInput) {
+                            if (showAddFacilityInput) {
                                 "Tutup Input Fasilitas"
                             } else {
                                 "Tambah Fasilitas Baru"
                             }
                         )
                     }
-
-                    // =================================
-                    // INPUT FASILITAS BARU
-                    // =================================
 
                     AnimatedVisibility(
                         visible = showAddFacilityInput,
@@ -1118,7 +1280,7 @@ fun KamarFormDialog(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                text = "Input Fasilitas Baru",
+                                "Input Fasilitas Baru",
                                 color = DeepNavy,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1127,67 +1289,70 @@ fun KamarFormDialog(
                                 value = newFacilityName,
                                 onValueChange = {
                                     newFacilityName = it.take(50)
-                                    onClearFasilitasError()
+                                    facilityError = null
                                 },
                                 modifier = Modifier.fillMaxWidth(),
-                                label = {
-                                    Text("Nama Fasilitas")
-                                },
-                                placeholder = {
-                                    Text("Contoh: Balkon")
-                                },
+                                label = { Text("Nama Fasilitas") },
+                                placeholder = { Text("Contoh: Balkon") },
                                 singleLine = true,
                                 shape = RoundedCornerShape(14.dp),
-                                colors = kosKitaFieldColors()
+                                colors = kosKitaFieldColors(),
+                                isError = facilityError != null
                             )
+
+                            if (facilityError != null) {
+                                Text(
+                                    text = facilityError.orEmpty(),
+                                    color = DangerRed,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
 
                             Button(
                                 onClick = {
                                     val name = newFacilityName.trim()
 
-                                    if (name.isNotBlank()) {
-                                        pendingFacilityName = name
-                                        onAddFasilitas(name)
+                                    when {
+                                        name.isBlank() -> {
+                                            facilityError =
+                                                "Nama fasilitas wajib diisi."
+                                        }
+
+                                        facilityOptions.any {
+                                            it.equals(
+                                                name,
+                                                ignoreCase = true
+                                            )
+                                        } -> {
+                                            facilityError =
+                                                "Fasilitas tersebut sudah tersedia."
+                                        }
+
+                                        else -> {
+                                            facilityOptions.add(name)
+                                            selectedFacilities.add(name)
+                                            newFacilityName = ""
+                                            facilityError = null
+                                            showAddFacilityInput = false
+                                        }
                                     }
                                 },
-                                enabled = !isAddingFasilitas &&
-                                        newFacilityName.isNotBlank(),
+                                enabled = newFacilityName.isNotBlank(),
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(13.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = RoyalBlue
                                 )
                             ) {
-                                if (isAddingFasilitas) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
-                                        color = Color.White,
-                                        strokeWidth = 2.dp
-                                    )
+                                Icon(
+                                    Icons.Default.Check,
+                                    contentDescription = null
+                                )
 
-                                    Spacer(Modifier.width(8.dp))
-
-                                    Text("Menyimpan...")
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = null
-                                    )
-
-                                    Spacer(Modifier.width(8.dp))
-
-                                    Text("Simpan Fasilitas")
-                                }
+                                Spacer(Modifier.width(8.dp))
+                                Text("Simpan Fasilitas")
                             }
                         }
-                    }
-
-                    if (fasilitasError != null) {
-                        Text(
-                            text = fasilitasError,
-                            color = DangerRed,
-                            style = MaterialTheme.typography.bodySmall
-                        )
                     }
 
                     if (selectedFacilities.isNotEmpty()) {
@@ -1201,27 +1366,17 @@ fun KamarFormDialog(
                     }
                 }
 
-                // =====================================
                 // STATUS KAMAR
-                // =====================================
-
-                FormSectionCard(
-                    title = "Status Kamar"
-                ) {
+                FormSectionCard(title = "Status Kamar") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         listOf("Kosong", "Nonaktif").forEach { item ->
-
                             FilterChip(
                                 selected = status == item,
-                                onClick = {
-                                    status = item
-                                },
-                                label = {
-                                    Text(item)
-                                },
+                                onClick = { status = item },
+                                label = { Text(item) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = RoyalBlue,
                                     selectedLabelColor = Color.White
@@ -1230,10 +1385,6 @@ fun KamarFormDialog(
                         }
                     }
                 }
-
-                // =====================================
-                // VALIDASI
-                // =====================================
 
                 if (validationError != null) {
                     Text(
@@ -1244,10 +1395,6 @@ fun KamarFormDialog(
                 }
             }
         },
-
-        // =========================================
-        // TOMBOL SIMPAN
-        // =========================================
 
         confirmButton = {
             Button(
@@ -1264,13 +1411,31 @@ fun KamarFormDialog(
                         hargaValue == null ->
                             "Harga kamar harus berupa angka."
 
-                        hargaValue !in 1.0..3_000_000.0 ->
-                            "Harga harus antara Rp1 sampai Rp3.000.000."
+                        hargaValue <= 0.0 ->
+                            "Harga kamar harus lebih dari Rp0."
 
                         else -> null
                     }
 
                     if (validationError == null) {
+                        val fotoPart: MultipartBody.Part? = try {
+                            selectedFotoUri?.let { uri ->
+                                ImageUtils.createImagePart(
+                                    context = context,
+                                    uri = uri,
+                                    partName = "file"
+                                )
+                            }
+                        } catch (e: Exception) {
+                            fotoError = e.message
+                                ?: "Gagal memproses foto."
+                            null
+                        }
+
+                        if (selectedFotoUri != null && fotoPart == null) {
+                            return@Button
+                        }
+
                         onSubmit(
                             KamarRequest(
                                 nomorKamar = nomor.trim().uppercase(),
@@ -1282,7 +1447,8 @@ fun KamarFormDialog(
                                     .ifBlank { null },
                                 status = status,
                                 fotoPath = initial?.fotoPath
-                            )
+                            ),
+                            fotoPart
                         )
                     }
                 },
@@ -1292,20 +1458,15 @@ fun KamarFormDialog(
                 )
             ) {
                 Text(
-                    text = "Simpan Kamar",
+                    "Simpan Kamar",
                     fontWeight = FontWeight.Bold
                 )
             }
         },
 
         dismissButton = {
-            TextButton(
-                onClick = onDismiss
-            ) {
-                Text(
-                    text = "Batal",
-                    color = DeepNavy
-                )
+            TextButton(onClick = onDismiss) {
+                Text("Batal", color = DeepNavy)
             }
         }
     )

@@ -1,9 +1,9 @@
+
 package com.example.koskita.ui.screen.kamar
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.koskita.data.local.TokenManager
-import com.example.koskita.data.remote.dto.FasilitasResponse
 import com.example.koskita.data.remote.dto.KamarRequest
 import com.example.koskita.data.remote.dto.KamarResponse
 import com.example.koskita.data.repository.KamarRepository
@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import okhttp3.MultipartBody
 import javax.inject.Inject
 
 data class KamarUiState(
@@ -21,10 +22,9 @@ data class KamarUiState(
     val actionError: String? = null,
     val userRole: String = "",
 
-    val fasilitas: List<FasilitasResponse> = emptyList(),
-    val isLoadingFasilitas: Boolean = false,
-    val isAddingFasilitas: Boolean = false,
-    val fasilitasError: String? = null
+    val isUploadingFoto: Boolean = false,
+    val fotoUploadError: String? = null,
+    val fotoUploadSuccess: String? = null
 )
 
 @HiltViewModel
@@ -43,14 +43,11 @@ class KamarViewModel @Inject constructor(
             _state.value = _state.value.copy(userRole = role)
 
             loadKamar()
-            loadFasilitas()
         }
     }
 
     fun loadKamar(search: String? = null) {
         viewModelScope.launch {
-            val previousData = _state.value.data
-
             _state.value = _state.value.copy(
                 isLoading = true,
                 error = null
@@ -64,102 +61,13 @@ class KamarViewModel @Inject constructor(
                         error = null
                     )
                 }
-                .onFailure { e ->
+                .onFailure { error ->
                     _state.value = _state.value.copy(
                         isLoading = false,
-                        data = previousData,
-                        error = e.message ?: "Gagal memuat data kamar."
+                        error = error.message ?: "Gagal memuat data kamar"
                     )
                 }
         }
-    }
-
-    fun loadFasilitas() {
-        viewModelScope.launch {
-            _state.value = _state.value.copy(
-                isLoadingFasilitas = true,
-                fasilitasError = null
-            )
-
-            repository.getFasilitas()
-                .onSuccess { list ->
-                    _state.value = _state.value.copy(
-                        fasilitas = list,
-                        isLoadingFasilitas = false,
-                        fasilitasError = null
-                    )
-                }
-                .onFailure { e ->
-                    _state.value = _state.value.copy(
-                        isLoadingFasilitas = false,
-                        fasilitasError = e.message
-                            ?: "Gagal memuat fasilitas."
-                    )
-                }
-        }
-    }
-
-    fun createFasilitas(nama: String) {
-        if (_state.value.isAddingFasilitas) return
-
-        if (nama.isBlank()) {
-            _state.value = _state.value.copy(
-                fasilitasError = "Nama fasilitas wajib diisi."
-            )
-            return
-        }
-
-        if (nama.trim().length > 50) {
-            _state.value = _state.value.copy(
-                fasilitasError = "Nama fasilitas maksimal 50 karakter."
-            )
-            return
-        }
-
-        val duplicate = _state.value.fasilitas.any {
-            it.namaFasilitas.equals(nama.trim(), ignoreCase = true)
-        }
-
-        if (duplicate) {
-            _state.value = _state.value.copy(
-                fasilitasError = "Fasilitas tersebut sudah tersedia."
-            )
-            return
-        }
-
-        viewModelScope.launch {
-            _state.value = _state.value.copy(
-                isAddingFasilitas = true,
-                fasilitasError = null
-            )
-
-            repository.createFasilitas(nama)
-                .onSuccess { fasilitasBaru ->
-                    val updated = (
-                            _state.value.fasilitas + fasilitasBaru
-                            ).distinctBy { it.id }
-                        .sortedBy { it.namaFasilitas.lowercase() }
-
-                    _state.value = _state.value.copy(
-                        fasilitas = updated,
-                        isAddingFasilitas = false,
-                        fasilitasError = null
-                    )
-                }
-                .onFailure { e ->
-                    _state.value = _state.value.copy(
-                        isAddingFasilitas = false,
-                        fasilitasError = e.message
-                            ?: "Gagal menambahkan fasilitas."
-                    )
-                }
-        }
-    }
-
-    fun clearFasilitasError() {
-        _state.value = _state.value.copy(
-            fasilitasError = null
-        )
     }
 
     fun createKamar(request: KamarRequest) {
@@ -174,10 +82,10 @@ class KamarViewModel @Inject constructor(
                 .onSuccess {
                     loadKamar()
                 }
-                .onFailure { e ->
+                .onFailure { error ->
                     _state.value = _state.value.copy(
                         isLoading = false,
-                        actionError = e.message
+                        actionError = error.message
                             ?: "Gagal menambahkan kamar."
                     )
                 }
@@ -196,10 +104,10 @@ class KamarViewModel @Inject constructor(
                 .onSuccess {
                     loadKamar()
                 }
-                .onFailure { e ->
+                .onFailure { error ->
                     _state.value = _state.value.copy(
                         isLoading = false,
-                        actionError = e.message
+                        actionError = error.message
                             ?: "Gagal mengubah kamar."
                     )
                 }
@@ -217,11 +125,84 @@ class KamarViewModel @Inject constructor(
                 .onSuccess {
                     loadKamar()
                 }
-                .onFailure { e ->
+                .onFailure { error ->
                     _state.value = _state.value.copy(
                         isLoading = false,
-                        actionError = e.message
+                        actionError = error.message
                             ?: "Gagal menghapus kamar."
+                    )
+                }
+        }
+    }
+
+    fun createKamarWithFoto(
+        request: KamarRequest,
+        foto: MultipartBody.Part?
+    ) {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(
+                isLoading = true,
+                actionError = null
+            )
+
+            repository.createKamar(request)
+                .onSuccess { kamar ->
+
+                    if (foto != null) {
+                        repository.uploadFotoKamar(kamar.id, foto)
+                            .onFailure { error ->
+                                _state.value = _state.value.copy(
+                                    actionError = "Kamar berhasil dibuat, tetapi foto gagal diunggah: ${
+                                        error.message ?: "Terjadi kesalahan."
+                                    }"
+                                )
+                            }
+                    }
+
+                    loadKamar()
+                }
+                .onFailure { error ->
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        actionError = error.message
+                            ?: "Gagal menambahkan kamar."
+                    )
+                }
+        }
+    }
+
+    fun updateKamarWithFoto(
+        id: Int,
+        request: KamarRequest,
+        foto: MultipartBody.Part?
+    ) {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(
+                isLoading = true,
+                actionError = null
+            )
+
+            repository.updateKamar(id, request)
+                .onSuccess {
+
+                    if (foto != null) {
+                        repository.uploadFotoKamar(id, foto)
+                            .onFailure { error ->
+                                _state.value = _state.value.copy(
+                                    actionError = "Data kamar berhasil diubah, tetapi foto gagal diunggah: ${
+                                        error.message ?: "Terjadi kesalahan."
+                                    }"
+                                )
+                            }
+                    }
+
+                    loadKamar()
+                }
+                .onFailure { error ->
+                    _state.value = _state.value.copy(
+                        isLoading = false,
+                        actionError = error.message
+                            ?: "Gagal mengubah kamar."
                     )
                 }
         }
@@ -230,6 +211,42 @@ class KamarViewModel @Inject constructor(
     fun clearActionError() {
         _state.value = _state.value.copy(
             actionError = null
+        )
+    }
+
+    fun uploadFotoKamar(
+        kamarId: Int,
+        file: MultipartBody.Part
+    ) {
+        viewModelScope.launch {
+            _state.value = _state.value.copy(
+                isUploadingFoto = true,
+                fotoUploadError = null,
+                fotoUploadSuccess = null
+            )
+
+            repository.uploadFotoKamar(kamarId, file)
+                .onSuccess {
+                    _state.value = _state.value.copy(
+                        isUploadingFoto = false,
+                        fotoUploadSuccess = "Foto kamar berhasil diunggah."
+                    )
+                    loadKamar()
+                }
+                .onFailure { error ->
+                    _state.value = _state.value.copy(
+                        isUploadingFoto = false,
+                        fotoUploadError = error.message
+                            ?: "Gagal mengunggah foto kamar."
+                    )
+                }
+        }
+    }
+
+    fun clearFotoUploadMessage() {
+        _state.value = _state.value.copy(
+            fotoUploadError = null,
+            fotoUploadSuccess = null
         )
     }
 }

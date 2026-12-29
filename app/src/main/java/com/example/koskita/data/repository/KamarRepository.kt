@@ -2,12 +2,11 @@ package com.example.koskita.data.repository
 
 import com.example.koskita.data.remote.ApiService
 import com.example.koskita.data.remote.parseErrorMessage
-import com.example.koskita.data.remote.dto.FasilitasRequest
-import com.example.koskita.data.remote.dto.FasilitasResponse
 import com.example.koskita.data.remote.dto.KamarRequest
 import com.example.koskita.data.remote.dto.KamarResponse
 import javax.inject.Inject
 import javax.inject.Singleton
+import okhttp3.MultipartBody
 
 @Singleton
 class KamarRepository @Inject constructor(
@@ -78,39 +77,17 @@ class KamarRepository @Inject constructor(
         }
     }
 
-    suspend fun getFasilitas(): Result<List<FasilitasResponse>> =
-        runCatching {
-            val response = apiService.getFasilitas()
+    suspend fun uploadFotoKamar(
+        id: Int,
+        file: MultipartBody.Part
+    ): Result<Unit> = runCatching {
+        val response = apiService.uploadFotoKamar(id, file)
 
-            if (response.isSuccessful) {
-                response.body() ?: emptyList()
-            } else {
-                throw Exception(
-                    parseErrorMessage(
-                        response.errorBody()?.string(),
-                        "Gagal mengambil daftar fasilitas (${response.code()})"
-                    )
-                )
-            }
-        }
-
-    suspend fun createFasilitas(
-        namaFasilitas: String
-    ): Result<FasilitasResponse> = runCatching {
-        val response = apiService.createFasilitas(
-            FasilitasRequest(
-                namaFasilitas = namaFasilitas.trim()
-            )
-        )
-
-        if (response.isSuccessful) {
-            response.body()
-                ?: throw Exception("Response fasilitas kosong.")
-        } else {
+        if (!response.isSuccessful) {
             throw Exception(
                 parseErrorMessage(
                     response.errorBody()?.string(),
-                    "Gagal menambahkan fasilitas (${response.code()})"
+                    "Gagal mengunggah foto kamar (${response.code()})"
                 )
             )
         }
