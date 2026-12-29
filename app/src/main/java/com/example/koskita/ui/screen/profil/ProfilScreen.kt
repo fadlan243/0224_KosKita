@@ -3,7 +3,6 @@ package com.example.koskita.ui.screen.profil
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,7 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.koskita.data.remote.dto.PenghuniResponse
 
 private val DeepNavy = Color(0xFF0D2C54)
 private val RoyalBlue = Color(0xFF2563EB)
@@ -111,60 +109,9 @@ fun ProfilScreen(
                         .fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-
-                    // Kartu profil akun yang sedang login
+                    // Kartu profil akun yang sedang login saja (Pemilik maupun Penghuni)
                     item {
                         ProfilUtamaCard(state = state)
-                    }
-
-                    // Bagian khusus Pemilik
-                    if (state.role.equals("Pemilik", ignoreCase = true)) {
-
-                        item {
-                            Text(
-                                text = "Data Penghuni",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = DeepNavy
-                            )
-
-                            Text(
-                                text = "${state.daftarPenghuni.size} data Penghuni terdaftar",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.Gray
-                            )
-                        }
-
-                        if (state.daftarPenghuni.isEmpty()) {
-                            item {
-                                Card(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = Color.White
-                                    ),
-                                    shape = RoundedCornerShape(16.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(24.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = "Belum ada data Penghuni.",
-                                            color = Color.Gray
-                                        )
-                                    }
-                                }
-                            }
-                        } else {
-                            items(
-                                items = state.daftarPenghuni,
-                                key = { it.id }
-                            ) { penghuni ->
-                                PenghuniProfilCard(penghuni = penghuni)
-                            }
-                        }
                     }
                 }
             }
@@ -288,119 +235,6 @@ private fun ProfilUtamaCard(state: ProfilUiState) {
                     value = state.nomorKamar.ifBlank { "-" }
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun PenghuniProfilCard(
-    penghuni: PenghuniResponse
-) {
-    val sudahKeluar =
-        penghuni.status.equals("Keluar", ignoreCase = true) ||
-                penghuni.tanggalKeluar != null
-
-    val kamar = if (sudahKeluar) {
-        "-"
-    } else {
-        penghuni.nomorKamar
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color.White
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp)
-        ) {
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AvatarProfil(
-                    nama = penghuni.namaLengkap,
-                    size = 52
-                )
-
-                Spacer(modifier = Modifier.width(14.dp))
-
-                Column(
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(
-                        text = penghuni.namaLengkap,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = DeepNavy
-                    )
-
-                    Text(
-                        text = "Penghuni",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = RoyalBlue
-                    )
-                }
-
-                Surface(
-                    color = if (sudahKeluar) {
-                        Color(0xFFFFF3E0)
-                    } else {
-                        Color(0xFFE6F7EF)
-                    },
-                    shape = RoundedCornerShape(50.dp)
-                ) {
-                    Text(
-                        text = penghuni.status,
-                        modifier = Modifier.padding(
-                            horizontal = 10.dp,
-                            vertical = 5.dp
-                        ),
-                        color = if (sudahKeluar) {
-                            Color(0xFFB76E00)
-                        } else {
-                            Color(0xFF07834F)
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            HorizontalDivider(color = Color(0xFFE9EDF3))
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            InfoProfilRow(
-                icon = Icons.Default.Email,
-                label = "Email",
-                value = penghuni.email.ifBlank { "-" }
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            InfoProfilRow(
-                icon = Icons.Default.Phone,
-                label = "Nomor HP",
-                value = penghuni.noHp.ifBlank { "-" }
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            InfoProfilRow(
-                icon = Icons.Default.Home,
-                label = "Kamar",
-                value = kamar.ifBlank { "-" }
-            )
         }
     }
 }
