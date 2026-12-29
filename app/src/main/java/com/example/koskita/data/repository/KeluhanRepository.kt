@@ -4,6 +4,8 @@ import com.example.koskita.data.remote.ApiService
 import com.example.koskita.data.remote.dto.KeluhanRequest
 import com.example.koskita.data.remote.dto.KeluhanResponse
 import com.example.koskita.data.remote.dto.TanggapanRequest
+import retrofit2.HttpException
+import retrofit2.Response
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -21,7 +23,7 @@ class KeluhanRepository @Inject constructor(
         if (response.isSuccessful) {
             response.body() ?: emptyList()
         } else {
-            throw Exception("Gagal mengambil data keluhan")
+            throw HttpException(response)
         }
     }
 
@@ -31,7 +33,7 @@ class KeluhanRepository @Inject constructor(
         val response = apiService.createKeluhan(request)
 
         if (!response.isSuccessful) {
-            throw Exception("Gagal mengirim keluhan")
+            throw HttpException(response)
         }
     }
 
@@ -42,7 +44,7 @@ class KeluhanRepository @Inject constructor(
         val response = apiService.updateKeluhan(id, request)
 
         if (!response.isSuccessful) {
-            throw Exception("Gagal memperbarui keluhan")
+            throw HttpException(response)
         }
     }
 
@@ -53,7 +55,7 @@ class KeluhanRepository @Inject constructor(
         val response = apiService.tanggapiKeluhan(id, request)
 
         if (!response.isSuccessful) {
-            throw Exception("Gagal menyimpan tanggapan")
+            throw HttpException(response)
         }
     }
 
@@ -63,7 +65,7 @@ class KeluhanRepository @Inject constructor(
         val response = apiService.deleteKeluhan(id)
 
         if (!response.isSuccessful) {
-            throw Exception("Gagal menghapus keluhan")
+            throw HttpException(response)
         }
     }
 }
