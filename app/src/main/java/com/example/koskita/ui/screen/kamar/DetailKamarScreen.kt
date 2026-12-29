@@ -50,6 +50,7 @@ fun DetailKamarScreen(
     val scope = rememberCoroutineScope()
 
     var showEditScreen by remember { mutableStateOf(false) }
+    var awaitingEditResult by remember { mutableStateOf(false) }
     var showTandaiKeluarDialog by remember { mutableStateOf(false) }
     var showContent by remember { mutableStateOf(false) }
 
@@ -67,15 +68,38 @@ fun DetailKamarScreen(
         }
     }
 
-    // Jika sedang membuka halaman penuh Edit Kamar
+    LaunchedEffect(kamarState.actionSuccess, awaitingEditResult) {
+        if (awaitingEditResult && kamarState.actionSuccess != null) {
+            val msg = kamarState.actionSuccess ?: "Informasi kamar diperbarui"
+            awaitingEditResult = false
+            showEditScreen = false
+            kamarViewModel.loadKamar()
+            scope.showKosKitaSnackbar(snackbarHostState, msg)
+        }
+    }
+
+    LaunchedEffect(kamarState.actionError, awaitingEditResult) {
+        if (kamarState.actionError != null) {
+            awaitingEditResult = false
+            if (!showEditScreen) {
+                scope.showKosKitaSnackbar(snackbarHostState, kamarState.actionError!!)
+            }
+        }
+    }
+
+    // Halaman penuh Edit Kamar (tetap terbuka jika gagal / duplikat)
     if (showEditScreen && kamar != null) {
         KamarFormScreen(
             initial = kamar,
-            onBack = { showEditScreen = false },
-            onSubmit = { request, foto ->
-                kamarViewModel.updateKamarWithFoto(kamar.id, request, foto)
-                scope.showKosKitaSnackbar(snackbarHostState, "Informasi kamar diperbarui")
+            onBack = {
+                awaitingEditResult = false
+                kamarViewModel.clearActionError()
                 showEditScreen = false
+            },
+            onSubmit = { request, foto ->
+                kamarViewModel.clearActionError()
+                awaitingEditResult = true
+                kamarViewModel.updateKamarWithFoto(kamar.id, request, foto)
             }
         )
         return
@@ -153,8 +177,12 @@ fun DetailKamarScreen(
                             isOccupied = isOccupied,
                             role = kamarState.userRole,
                             isTandaiKeluarLoading = penghuniState.isLoading,
-                            actionError = penghuniState.error,
-                            onEdit = { showEditScreen = true },
+                            actionError = kamarState.actionError,
+                            onEdit = {
+                                kamarViewModel.clearActionError()
+                                awaitingEditResult = false
+                                showEditScreen = true
+                            },
                             onTandaiKeluar = { showTandaiKeluarDialog = true },
                             onNotifyBlocked = {
                                 scope.showKosKitaSnackbar(
@@ -167,6 +195,23 @@ fun DetailKamarScreen(
                 }
             }
         }
+    }
+
+    if (!showEditScreen && kamarState.actionError != null) {
+        AlertDialog(
+            onDismissRequest = { kamarViewModel.clearActionError() },
+            shape = RoundedCornerShape(22.dp),
+            containerColor = Color.White,
+            title = { Text("Operasi Gagal", fontWeight = FontWeight.Bold, color = DetailNavy) },
+            text = { Text(kamarState.actionError ?: "Terjadi kesalahan.", color = Color.DarkGray) },
+            confirmButton = {
+                Button(
+                    onClick = { kamarViewModel.clearActionError() },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = DetailBlue)
+                ) { Text("Mengerti", color = Color.White) }
+            }
+        )
     }
 
     if (showTandaiKeluarDialog && penghuniAktif != null) {
@@ -227,7 +272,6 @@ private fun DetailKamarContent(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Foto kamar
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -238,7 +282,6 @@ private fun DetailKamarContent(
             KamarFoto(fotoPath = kamar.fotoPath, modifier = Modifier.fillMaxSize())
         }
 
-        // Data Kamar
         Text(
             "Data Kamar",
             color = DetailNavy,
@@ -336,7 +379,6 @@ private fun DetailKamarContent(
             }
         }
 
-        // Informasi Penghuni
         Text(
             "Informasi Penghuni",
             color = DetailNavy,
@@ -396,7 +438,6 @@ private fun DetailKamarContent(
             }
         }
 
-        // Kelola Status Kamar
         if (role.equals("Pemilik", ignoreCase = true)) {
             Text(
                 "Kelola Status Kamar",
