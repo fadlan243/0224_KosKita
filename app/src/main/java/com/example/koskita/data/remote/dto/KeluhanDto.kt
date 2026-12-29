@@ -5,13 +5,14 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class KeluhanResponse(
     val id: Int,
-    val penghuniId: Int,
-    val namaPenghuni: String,
+    val userId: String = "",
+    val penghuniId: Int = 0,
+    val namaPenghuni: String = "",
     val judul: String,
     val isi: String,
-    val status: String, // "Baru", "Diproses", "Selesai"
+    val status: String = "Baru", // "Baru", "Diproses", "Selesai"
     val tanggapan: String? = null,
-    val createdAt: String
+    val createdAt: String = ""
 )
 
 @Serializable
