@@ -3,61 +3,55 @@ package com.example.koskita.ui.screen.home
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.koskita.data.remote.dto.DashboardOwnerResponse
 import com.example.koskita.data.remote.dto.DashboardPenghuniResponse
 import com.example.koskita.data.remote.dto.PengumumanResponse
+import com.example.koskita.ui.components.KosKitaSnackbarHost
+import com.example.koskita.ui.components.showKosKitaSnackbar
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.min
@@ -66,8 +60,16 @@ private val DeepNavy = Color(0xFF0D2C54)
 private val RoyalBlue = Color(0xFF2563EB)
 private val RoyalGold = Color(0xFFF59E0B)
 private val SuccessGreen = Color(0xFF10B981)
+private val DangerRed = Color(0xFFDC2626)
 private val BackgroundColor = Color(0xFFF4F7FC)
 private val CardWhite = Color.White
+
+private data class QuickActionItem(
+    val label: String,
+    val icon: ImageVector,
+    val accent: Color,
+    val onClick: () -> Unit
+)
 
 @Composable
 @Suppress("UNUSED_PARAMETER")
@@ -76,170 +78,276 @@ fun HomeScreen(
     onLogout: () -> Unit,
     onShowAllPengumuman: () -> Unit = {},
     onShowKamar: () -> Unit = {},
+    onNavigateToKeluhan: () -> Unit = {},
+    onNavigateToTambahKamar: () -> Unit = onShowKamar,
+    onNavigateToTambahPenghuni: () -> Unit = {},
+    onNavigateToTambahPembayaran: () -> Unit = {},
+    onNavigateToTambahPengumuman: () -> Unit = onShowAllPengumuman,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scrollState = rememberScrollState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
-    var pullDistance by remember {
-        mutableFloatStateOf(0f)
-    }
+    val isPemilik = role.equals("Pemilik", ignoreCase = true)
+    var showQuickActions by remember { mutableStateOf(false) }
 
+    var pullDistance by remember { mutableFloatStateOf(0f) }
     val refreshThreshold = 110f
 
-    val nestedScrollConnection = remember(
-        scrollState,
-        state.isLoading
-    ) {
+    val nestedScrollConnection = remember(scrollState, state.isLoading) {
         object : NestedScrollConnection {
-
             override fun onPostScroll(
                 consumed: Offset,
                 available: Offset,
                 source: NestedScrollSource
             ): Offset {
-
-                if (
-                    scrollState.value == 0 &&
-                    available.y > 0 &&
-                    !state.isLoading
-                ) {
-                    pullDistance = min(
-                        pullDistance + available.y,
-                        refreshThreshold
-                    )
+                if (scrollState.value == 0 && available.y > 0 && !state.isLoading) {
+                    pullDistance = min(pullDistance + available.y, refreshThreshold)
                 }
-
-                if (available.y < 0) {
-                    pullDistance = 0f
-                }
-
+                if (available.y < 0) pullDistance = 0f
                 return Offset.Zero
             }
 
-            override suspend fun onPreFling(
-                available: Velocity
-            ): Velocity {
-
-                if (
-                    pullDistance >= refreshThreshold &&
-                    !state.isLoading
-                ) {
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (pullDistance >= refreshThreshold && !state.isLoading) {
                     viewModel.load()
                 }
-
                 pullDistance = 0f
-
                 return Velocity.Zero
             }
         }
     }
 
     LaunchedEffect(state.isLoading) {
-        if (state.isLoading) {
-            pullDistance = 0f
+        if (state.isLoading) pullDistance = 0f
+    }
+
+    LaunchedEffect(state.error) {
+        state.error?.let {
+            scope.showKosKitaSnackbar(snackbarHostState, it)
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundColor)
-            .nestedScroll(nestedScrollConnection)
-    ) {
+    val quickActions = remember(isPemilik) {
+        listOf(
+            QuickActionItem(
+                label = "Tambah Kamar",
+                icon = Icons.Rounded.MeetingRoom,
+                accent = RoyalBlue,
+                onClick = {
+                    showQuickActions = false
+                    onNavigateToTambahKamar()
+                }
+            ),
+            QuickActionItem(
+                label = "Tambah Penghuni",
+                icon = Icons.Rounded.PersonAdd,
+                accent = SuccessGreen,
+                onClick = {
+                    showQuickActions = false
+                    onNavigateToTambahPenghuni()
+                }
+            ),
+            QuickActionItem(
+                label = "Tambah Pembayaran",
+                icon = Icons.Rounded.Payments,
+                accent = RoyalGold,
+                onClick = {
+                    showQuickActions = false
+                    onNavigateToTambahPembayaran()
+                }
+            ),
+            QuickActionItem(
+                label = "Tambah Pengumuman",
+                icon = Icons.Rounded.Campaign,
+                accent = DeepNavy,
+                onClick = {
+                    showQuickActions = false
+                    onNavigateToTambahPengumuman()
+                }
+            )
+        )
+    }
 
-        // Indikator Pull-to-Refresh.
-        if (pullDistance > 0f && !state.isLoading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(42.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(22.dp),
-                    color = RoyalBlue,
-                    strokeWidth = 2.dp
-                )
+    val fabRotation by animateFloatAsState(
+        targetValue = if (showQuickActions) 45f else 0f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "fabRotation"
+    )
+
+    Scaffold(
+        containerColor = BackgroundColor,
+        contentWindowInsets = WindowInsets(0.dp),
+        snackbarHost = { KosKitaSnackbarHost(hostState = snackbarHostState) },
+        floatingActionButton = {
+            if (isPemilik) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    AnimatedVisibility(
+                        visible = showQuickActions,
+                        enter = fadeIn(tween(180)) + scaleIn(tween(180), transformOrigin = TransformOrigin(1f, 1f)),
+                        exit = fadeOut(tween(140)) + scaleOut(tween(140), transformOrigin = TransformOrigin(1f, 1f))
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            quickActions.forEach { item ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.clickable(onClick = item.onClick)
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = CardWhite,
+                                        shadowElevation = 4.dp
+                                    ) {
+                                        Text(
+                                            text = item.label,
+                                            color = DeepNavy,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                        )
+                                    }
+                                    SmallFloatingActionButton(
+                                        onClick = item.onClick,
+                                        containerColor = item.accent,
+                                        contentColor = Color.White,
+                                        shape = CircleShape
+                                    ) {
+                                        Icon(item.icon, contentDescription = item.label)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    FloatingActionButton(
+                        onClick = { showQuickActions = !showQuickActions },
+                        containerColor = if (showQuickActions) DeepNavy else RoyalBlue,
+                        contentColor = Color.White,
+                        shape = CircleShape
+                    ) {
+                        Icon(
+                            imageVector = if (showQuickActions) Icons.Rounded.Close else Icons.Rounded.Add,
+                            contentDescription = if (showQuickActions) "Tutup Menu Aksi" else "Menu Aksi Cepat",
+                            modifier = Modifier.rotate(fabRotation)
+                        )
+                    }
+                }
             }
         }
-
-        Column(
+    ) { innerPadding ->
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .padding(innerPadding)
+                .background(BackgroundColor)
         ) {
-
-            // Header halaman.
-            Text(
-                text = if (role == "Pemilik") {
-                    "Dashboard Pemilik"
-                } else {
-                    "Beranda Penghuni"
-                },
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = DeepNavy
-            )
-
-            Text(
-                text = if (role == "Pemilik") {
-                    "Pantau dan kelola kos Anda."
-                } else {
-                    "Informasi kamar dan tagihan Anda."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.Gray
-            )
-
-            Spacer(Modifier.height(20.dp))
-
-            when {
-                state.isLoading -> {
-                    HomeSkeletonLoading()
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(nestedScrollConnection)
+            ) {
+                if (pullDistance > 0f && !state.isLoading) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(42.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            color = RoyalBlue,
+                            strokeWidth = 2.dp
+                        )
+                    }
                 }
 
-                state.error != null -> {
-                    ErrorState(
-                        message = state.error ?: "Terjadi kesalahan",
-                        onRetry = {
-                            viewModel.load()
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scrollState)
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)
+                ) {
+                    Text(
+                        text = if (isPemilik) {
+                            "Halo, Pemilik KosKita"
+                        } else {
+                            "Halo, Penghuni KosKita"
+                        },
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = DeepNavy
+                    )
+                    Text(
+                        text = if (isPemilik) {
+                            "Selamat datang kembali — pantau dan kelola kos Anda."
+                        } else {
+                            "Pantau info kamar dan status tagihan kos Anda bulan ini."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF64748B)
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+
+                    when {
+                        state.isLoading -> HomeSkeletonLoading()
+                        state.error != null -> {
+                            ErrorState(
+                                message = state.error ?: "Terjadi kesalahan",
+                                onRetry = { viewModel.load() }
+                            )
                         }
-                    )
-                }
+                        else -> {
+                            if (isPemilik && state.ownerDashboard != null) {
+                                OwnerDashboardSection(
+                                    dashboard = state.ownerDashboard!!,
+                                    pembayaranLunas = state.pembayaranLunas
+                                )
+                            }
+                            if (!isPemilik && state.penghuniDashboard != null) {
+                                PenghuniDashboardSection(
+                                    dashboard = state.penghuniDashboard!!,
+                                    onShowKamar = onShowKamar
+                                )
+                            }
 
-                else -> {
+                            Spacer(Modifier.height(24.dp))
 
-                    if (
-                        role == "Pemilik" &&
-                        state.ownerDashboard != null
-                    ) {
-                        OwnerDashboardSection(
-                            dashboard = state.ownerDashboard!!
-                        )
+                            PengumumanSection(
+                                pengumuman = state.pengumuman,
+                                onShowAll = onShowAllPengumuman
+                            )
+                        }
                     }
 
-                    if (
-                        role == "Penghuni" &&
-                        state.penghuniDashboard != null
-                    ) {
-                        PenghuniDashboardSection(
-                            dashboard = state.penghuniDashboard!!,
-                            onShowKamar = onShowKamar
-                        )
-                    }
-
-                    Spacer(Modifier.height(24.dp))
-
-                    PengumumanSection(
-                        pengumuman = state.pengumuman,
-                        onShowAll = onShowAllPengumuman
-                    )
+                    Spacer(Modifier.height(96.dp))
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
+            AnimatedVisibility(
+                visible = showQuickActions,
+                enter = fadeIn(tween(180)),
+                exit = fadeOut(tween(140))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(DeepNavy.copy(alpha = 0.35f))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { showQuickActions = false }
+                )
+            }
         }
     }
 }
@@ -250,8 +358,11 @@ fun HomeScreen(
 
 @Composable
 private fun OwnerDashboardSection(
-    dashboard: DashboardOwnerResponse
+    dashboard: DashboardOwnerResponse,
+    pembayaranLunas: Int
 ) {
+    var selectedTab by remember { mutableStateOf(0) } // 0 = Status Kamar, 1 = Pembayaran
+
     Text(
         text = "Ringkasan Kos",
         style = MaterialTheme.typography.titleLarge,
@@ -262,7 +373,6 @@ private fun OwnerDashboardSection(
     Spacer(Modifier.height(12.dp))
 
     AnimatedDashboardContent {
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -271,13 +381,14 @@ private fun OwnerDashboardSection(
                 label = "Total Kamar",
                 value = dashboard.totalKamar.toString(),
                 accent = RoyalBlue,
+                icon = Icons.Rounded.MeetingRoom,
                 modifier = Modifier.weight(1f)
             )
-
             InfoCard(
                 label = "Terisi",
                 value = dashboard.terisi.toString(),
                 accent = SuccessGreen,
+                icon = Icons.Rounded.CheckCircleOutline,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -292,13 +403,14 @@ private fun OwnerDashboardSection(
                 label = "Kosong",
                 value = dashboard.kosong.toString(),
                 accent = RoyalGold,
+                icon = Icons.Rounded.Bed,
                 modifier = Modifier.weight(1f)
             )
-
             InfoCard(
                 label = "Penghuni Aktif",
                 value = dashboard.penghuniAktif.toString(),
                 accent = RoyalBlue,
+                icon = Icons.Rounded.Groups,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -312,76 +424,250 @@ private fun OwnerDashboardSection(
             InfoCard(
                 label = "Tagihan Belum",
                 value = dashboard.belum.toString(),
-                accent = Color(0xFFDC2626),
+                accent = DangerRed,
+                icon = Icons.Rounded.ReceiptLong,
                 modifier = Modifier.weight(1f)
             )
-
             InfoCard(
                 label = "Menunggu Verifikasi",
                 value = dashboard.menunggu.toString(),
                 accent = RoyalGold,
+                icon = Icons.Rounded.HourglassEmpty,
                 modifier = Modifier.weight(1f)
             )
         }
 
         Spacer(Modifier.height(10.dp))
 
+        // Ringkasan baru: Pembayaran Lunas
         InfoCard(
-            label = "Keluhan Baru",
-            value = dashboard.keluhanBaru.toString(),
-            accent = Color(0xFFDC2626),
+            label = "Pembayaran Lunas",
+            value = pembayaranLunas.toString(),
+            accent = SuccessGreen,
+            icon = Icons.Rounded.Verified,
             modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(Modifier.height(20.dp))
-
-        BarChartCard(
-            title = "Status Kamar",
-            bars = listOf(
-                Triple(
-                    "Terisi",
-                    dashboard.terisi,
-                    SuccessGreen
-                ),
-                Triple(
-                    "Kosong",
-                    dashboard.kosong,
-                    RoyalBlue
-                ),
-                Triple(
-                    "Nonaktif",
-                    (
-                            dashboard.totalKamar -
-                                    dashboard.terisi -
-                                    dashboard.kosong
-                            ).coerceAtLeast(0),
-                    Color.Gray
-                )
-            )
         )
 
         Spacer(Modifier.height(12.dp))
 
-        BarChartCard(
-            title = "Status Pembayaran",
-            bars = listOf(
-                Triple(
-                    "Belum",
-                    dashboard.belum,
-                    Color(0xFFDC2626)
-                ),
-                Triple(
-                    "Menunggu",
-                    dashboard.menunggu,
-                    RoyalGold
+        // Kartu Keluhan Baru — info saja (tidak bisa diklik)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = CardWhite),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    modifier = Modifier.size(46.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFFFEF2F2)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Rounded.WarningAmber,
+                            contentDescription = null,
+                            tint = DangerRed
+                        )
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 22.dp, height = 4.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(DangerRed)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "Perlu Tanggapan",
+                            color = DangerRed,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = "Keluhan Baru",
+                        color = DeepNavy,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Text(
+                    text = dashboard.keluhanBaru.toString(),
+                    color = DeepNavy,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold
                 )
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // Segmented Card: Status Kamar | Pembayaran
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = CardWhite),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(modifier = Modifier.padding(14.dp)) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = BackgroundColor
+                ) {
+                    Row(modifier = Modifier.padding(4.dp)) {
+                        SegmentedChartTab(
+                            title = "Status Kamar",
+                            icon = Icons.Rounded.Apartment,
+                            selected = selectedTab == 0,
+                            badgeCount = null,
+                            modifier = Modifier.weight(1f),
+                            onClick = { selectedTab = 0 }
+                        )
+                        SegmentedChartTab(
+                            title = "Pembayaran",
+                            icon = Icons.Rounded.Payments,
+                            selected = selectedTab == 1,
+                            badgeCount = dashboard.belum + dashboard.menunggu,
+                            modifier = Modifier.weight(1f),
+                            onClick = { selectedTab = 1 }
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                val bars = if (selectedTab == 0) {
+                    listOf(
+                        Triple("Terisi", dashboard.terisi, SuccessGreen),
+                        Triple("Kosong", dashboard.kosong, RoyalBlue),
+                        Triple(
+                            "Nonaktif",
+                            (dashboard.totalKamar - dashboard.terisi - dashboard.kosong).coerceAtLeast(0),
+                            Color(0xFF64748B)
+                        )
+                    )
+                } else {
+                    listOf(
+                        Triple("Lunas", pembayaranLunas, SuccessGreen),
+                        Triple("Belum", dashboard.belum, DangerRed),
+                        Triple("Menunggu", dashboard.menunggu, RoyalGold)
+                    )
+                }
+
+                val maxValue = (bars.maxOfOrNull { it.second } ?: 0).coerceAtLeast(1)
+
+                bars.forEach { (label, value, color) ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(color)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = label,
+                            modifier = Modifier.width(84.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = DeepNavy
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(10.dp)
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(Color(0xFFE8EDF5))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth((value.toFloat() / maxValue).coerceIn(0f, 1f))
+                                    .height(10.dp)
+                                    .clip(RoundedCornerShape(20.dp))
+                                    .background(color)
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = value.toString(),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = DeepNavy
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SegmentedChartTab(
+    title: String,
+    icon: ImageVector,
+    selected: Boolean,
+    badgeCount: Int?,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(10.dp),
+        color = if (selected) CardWhite else Color.Transparent,
+        shadowElevation = if (selected) 1.dp else 0.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = if (selected) RoyalBlue else Color(0xFF475569),
+                modifier = Modifier.size(16.dp)
             )
-        )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = title,
+                color = if (selected) DeepNavy else Color(0xFF475569),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+            )
+            if (badgeCount != null && badgeCount > 0) {
+                Spacer(Modifier.width(6.dp))
+                Surface(shape = CircleShape, color = Color(0xFFFEE2E2)) {
+                    Text(
+                        text = badgeCount.toString(),
+                        color = DangerRed,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+            }
+        }
     }
 }
 
 // =====================================================
-// DASHBOARD PENGHUNI
+// BERANDA PENGHUNI
 // =====================================================
 
 @Composable
@@ -389,98 +675,110 @@ private fun PenghuniDashboardSection(
     dashboard: DashboardPenghuniResponse,
     onShowKamar: () -> Unit
 ) {
-
     AnimatedDashboardContent {
-
-        Text(
-            text = "Kamar Saya",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = DeepNavy
-        )
-
-        Spacer(Modifier.height(12.dp))
-
         if (!dashboard.adaKamar || dashboard.kamar == null) {
-
             EmptyStateCard(
                 title = "Belum Menempati Kamar",
                 description = "Informasi kamar Anda belum tersedia."
             )
-
         } else {
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = CardWhite
-                ),
-                elevation = CardDefaults.cardElevation(
-                    defaultElevation = 2.dp
-                )
+            val kamar = dashboard.kamar
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(Brush.linearGradient(colors = listOf(DeepNavy, RoyalBlue)))
+                    .padding(20.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(18.dp)
-                ) {
-
-                    Text(
-                        text = "Kamar ${dashboard.kamar.nomorKamar}",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = DeepNavy
-                    )
-
-                    Spacer(Modifier.height(6.dp))
-
-                    Text(
-                        text = dashboard.kamar.tipe,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = RoyalBlue
-                    )
-
-                    Spacer(Modifier.height(10.dp))
-
-                    Text(
-                        text = "Rp ${
-                            formatRp(dashboard.kamar.hargaPerBulan)
-                        } / bulan",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = SuccessGreen
-                    )
-
-                    if (!dashboard.kamar.fasilitas.isNullOrBlank()) {
-                        Spacer(Modifier.height(10.dp))
-
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            text = "Fasilitas",
-                            fontWeight = FontWeight.SemiBold,
-                            color = DeepNavy
+                            text = "Kamar Saya",
+                            color = Color.White.copy(alpha = 0.85f),
+                            style = MaterialTheme.typography.labelMedium
                         )
+                        Surface(shape = RoundedCornerShape(30.dp), color = Color(0xFFD1FAE5)) {
+                            Text(
+                                text = "Aktif",
+                                color = Color(0xFF065F46),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
 
-                        Text(
-                            text = dashboard.kamar.fasilitas,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.Gray
-                        )
+                    Spacer(Modifier.height(4.dp))
+
+                    Text(
+                        text = "Kamar ${kamar.nomorKamar}",
+                        color = Color.White,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+
+                    Text(
+                        text = "Tipe ${kamar.tipe}",
+                        color = Color.White.copy(alpha = 0.85f),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        Column {
+                            Text(
+                                text = "Sewa per bulan",
+                                color = Color.White.copy(alpha = 0.8f),
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                            Text(
+                                text = "Rp ${formatRp(kamar.hargaPerBulan)}",
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+
+                        Surface(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable(onClick = onShowKamar),
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color.White
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Daftar Kamar",
+                                    color = DeepNavy,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                                Icon(
+                                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                    contentDescription = null,
+                                    tint = DeepNavy,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
 
-        Spacer(Modifier.height(12.dp))
-
-        // Pintasan daftar kamar.
-        OutlinedButton(
-            onClick = onShowKamar,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Text("Lihat Daftar Kamar")
-        }
-
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(22.dp))
 
         Text(
             text = "Tagihan Bulan Ini",
@@ -492,71 +790,59 @@ private fun PenghuniDashboardSection(
         Spacer(Modifier.height(12.dp))
 
         if (dashboard.tagihanBulanIni == null) {
-
             EmptyStateCard(
                 title = "Belum Ada Tagihan",
                 description = "Belum terdapat informasi tagihan bulan ini."
             )
-
         } else {
-
             val tagihan = dashboard.tagihanBulanIni
-
+            val statusBg = when (tagihan.status) {
+                "Lunas" -> Color(0xFFD1FAE5)
+                "Menunggu" -> Color(0xFFFEF3C7)
+                else -> Color(0xFFFEE2E2)
+            }
             val statusColor = when (tagihan.status) {
-                "Lunas" -> SuccessGreen
-                "Menunggu" -> RoyalGold
-                else -> Color(0xFFDC2626)
+                "Lunas" -> Color(0xFF065F46)
+                "Menunggu" -> Color(0xFF92400E)
+                else -> DangerRed
             }
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = CardWhite
-                ),
-                elevation = CardDefaults.cardElevation(
-                    defaultElevation = 2.dp
-                )
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(18.dp)
-                ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Total Tagihan",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF64748B)
+                        )
+                        Surface(shape = RoundedCornerShape(30.dp), color = statusBg) {
+                            Text(
+                                text = tagihan.status,
+                                color = statusColor,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
 
-                    Text(
-                        text = "Total Tagihan",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Color.Gray
-                    )
-
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
 
                     Text(
                         text = "Rp ${formatRp(tagihan.jumlah)}",
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
                         color = DeepNavy
                     )
-
-                    Spacer(Modifier.height(12.dp))
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .clip(CircleShape)
-                                .background(statusColor)
-                        )
-
-                        Spacer(Modifier.width(8.dp))
-
-                        Text(
-                            text = "Status: ${tagihan.status}",
-                            color = statusColor,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
                 }
             }
         }
@@ -572,7 +858,6 @@ private fun PengumumanSection(
     pengumuman: List<PengumumanResponse>,
     onShowAll: () -> Unit
 ) {
-
     Text(
         text = "Pengumuman Terbaru",
         style = MaterialTheme.typography.titleLarge,
@@ -585,51 +870,50 @@ private fun PengumumanSection(
     val latest = pengumuman.firstOrNull()
 
     if (latest == null) {
-
         EmptyStateCard(
             title = "Belum Ada Pengumuman",
             description = "Pengumuman terbaru akan muncul di sini."
         )
-
     } else {
-
         Card(
             modifier = Modifier.fillMaxWidth(),
             onClick = onShowAll,
             shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = CardWhite
-            ),
-            elevation = CardDefaults.cardElevation(
-                defaultElevation = 2.dp
-            )
+            colors = CardDefaults.cardColors(containerColor = CardWhite),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(18.dp)
-            ) {
-
-                Text(
-                    text = latest.judul,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = DeepNavy
-                )
-
-                Spacer(Modifier.height(8.dp))
-
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        modifier = Modifier.size(44.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFFE0E7FF)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Campaign, contentDescription = null, tint = RoyalBlue)
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = latest.judul,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = DeepNavy
+                        )
+                        Text(
+                            text = "${latest.createdAt.take(10)} · ${latest.namaPembuat}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFF64748B)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
                 Text(
                     text = latest.isi,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.DarkGray,
+                    color = Color(0xFF334155),
                     maxLines = 3
-                )
-
-                Spacer(Modifier.height(12.dp))
-
-                Text(
-                    text = "${latest.createdAt.take(10)} · ${latest.namaPembuat}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray
                 )
             }
         }
@@ -641,428 +925,160 @@ private fun PengumumanSection(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp)
         ) {
-            Text("Lihat Semua Pengumuman")
+            Text("Lihat Semua Pengumuman", color = RoyalBlue, fontWeight = FontWeight.Bold)
         }
     }
 }
-
-// =====================================================
-// KARTU STATISTIK
-// =====================================================
 
 @Composable
 private fun InfoCard(
     label: String,
     value: String,
     accent: Color,
+    icon: ImageVector,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = CardWhite
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp)
-        ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.97f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "infoCardScale"
+    )
 
+    Card(
+        modifier = modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        },
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = CardWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Box(
                 modifier = Modifier
                     .size(width = 32.dp, height = 4.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(accent)
             )
-
-            Spacer(Modifier.height(12.dp))
-
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
-            )
-
-            Spacer(Modifier.height(4.dp))
-
+            Spacer(Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF475569),
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 color = DeepNavy
             )
         }
     }
 }
 
-// =====================================================
-// BAR CHART
-// =====================================================
-
 @Composable
-private fun BarChartCard(
-    title: String,
-    bars: List<Triple<String, Int, Color>>
-) {
-
-    val maxValue = (bars.maxOfOrNull { it.second } ?: 0)
-        .coerceAtLeast(1)
-
+private fun EmptyStateCard(title: String, description: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = CardWhite
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
-        )
+        colors = CardDefaults.cardColors(containerColor = CardWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
-            modifier = Modifier.padding(18.dp)
-        ) {
-
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = DeepNavy
-            )
-
-            Spacer(Modifier.height(18.dp))
-
-            bars.forEach { (label, value, color) ->
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-
-                    Text(
-                        text = label,
-                        modifier = Modifier.width(82.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.DarkGray
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(12.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(Color(0xFFE8EDF5))
-                    ) {
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(
-                                    (value.toFloat() / maxValue)
-                                        .coerceIn(0f, 1f)
-                                )
-                                .height(12.dp)
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(color)
-                        )
-                    }
-
-                    Spacer(Modifier.width(10.dp))
-
-                    Text(
-                        text = value.toString(),
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
-                        color = DeepNavy
-                    )
-                }
-
-                Spacer(Modifier.height(14.dp))
-            }
-        }
-    }
-}
-
-// =====================================================
-// EMPTY STATE
-// =====================================================
-
-@Composable
-private fun EmptyStateCard(
-    title: String,
-    description: String
-) {
-
-    val transition = rememberInfiniteTransition(
-        label = "empty_state_transition"
-    )
-
-    val scale by transition.animateFloat(
-        initialValue = 0.94f,
-        targetValue = 1.04f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1100),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "empty_state_scale"
-    )
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = CardWhite
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 1.dp
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-
-            Text(
-                text = "📭",
-                style = MaterialTheme.typography.displaySmall,
-                modifier = Modifier
-                    .padding(bottom = 12.dp)
-            )
-
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = DeepNavy
-            )
-
+            Text("📭", style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(bottom = 12.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = DeepNavy)
             Spacer(Modifier.height(6.dp))
-
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.Gray
-            )
+            Text(description, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
         }
     }
 }
-
-// =====================================================
-// SKELETON + SHIMMER
-// =====================================================
 
 @Composable
 private fun HomeSkeletonLoading() {
-
     Column {
-
-        SkeletonBlock(
-            modifier = Modifier
-                .fillMaxWidth(0.45f)
-                .height(22.dp)
-        )
-
+        SkeletonBlock(modifier = Modifier.fillMaxWidth(0.45f).height(22.dp))
         Spacer(Modifier.height(16.dp))
-
-        repeat(4) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                SkeletonCard(
-                    modifier = Modifier.weight(1f)
-                )
-
-                SkeletonCard(
-                    modifier = Modifier.weight(1f)
-                )
+        repeat(3) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                SkeletonCard(modifier = Modifier.weight(1f))
+                SkeletonCard(modifier = Modifier.weight(1f))
             }
-
             Spacer(Modifier.height(10.dp))
         }
-
         Spacer(Modifier.height(12.dp))
-
-        SkeletonCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(130.dp)
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        SkeletonCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(110.dp)
-        )
+        SkeletonCard(modifier = Modifier.fillMaxWidth().height(130.dp))
     }
 }
 
 @Composable
-private fun SkeletonCard(
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = CardWhite
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp)
-        ) {
-            SkeletonBlock(
-                modifier = Modifier
-                    .fillMaxWidth(0.55f)
-                    .height(12.dp)
-            )
-
+private fun SkeletonCard(modifier: Modifier = Modifier) {
+    Card(modifier = modifier, shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = CardWhite)) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            SkeletonBlock(modifier = Modifier.fillMaxWidth(0.55f).height(12.dp))
             Spacer(Modifier.height(12.dp))
-
-            SkeletonBlock(
-                modifier = Modifier
-                    .fillMaxWidth(0.75f)
-                    .height(22.dp)
-            )
+            SkeletonBlock(modifier = Modifier.fillMaxWidth(0.75f).height(22.dp))
         }
     }
 }
 
 @Composable
-private fun SkeletonBlock(
-    modifier: Modifier = Modifier
-) {
-
-    val transition = rememberInfiniteTransition(
-        label = "shimmer_transition"
-    )
-
+private fun SkeletonBlock(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "shimmer_transition")
     val translate by transition.animateFloat(
         initialValue = -400f,
         targetValue = 1000f,
         animationSpec = infiniteRepeatable(
-            animation = tween(
-                durationMillis = 1100,
-                easing = FastOutSlowInEasing
-            ),
+            animation = tween(durationMillis = 1100, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "shimmer_translate"
     )
-
     val brush = Brush.linearGradient(
-        colors = listOf(
-            Color(0xFFE7EBF1),
-            Color(0xFFF8FAFC),
-            Color(0xFFE7EBF1)
-        ),
+        colors = listOf(Color(0xFFE7EBF1), Color(0xFFF8FAFC), Color(0xFFE7EBF1)),
         start = Offset(translate, 0f),
         end = Offset(translate + 300f, 300f)
     )
-
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(brush)
-    )
+    Box(modifier = modifier.clip(RoundedCornerShape(8.dp)).background(brush))
 }
 
-// =====================================================
-// CARD ENTRANCE ANIMATION
-// =====================================================
-
 @Composable
-private fun AnimatedDashboardContent(
-    content: @Composable () -> Unit
-) {
-
-    var visible by remember {
-        mutableStateOf(false)
-    }
-
-    LaunchedEffect(Unit) {
-        visible = true
-    }
-
+private fun AnimatedDashboardContent(content: @Composable () -> Unit) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true }
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(
-            animationSpec = tween(500)
-        ) + slideInVertically(
-            initialOffsetY = { it / 8 },
-            animationSpec = tween(500)
-        )
+        enter = fadeIn(tween(500)) + slideInVertically(initialOffsetY = { it / 8 }, animationSpec = tween(500))
     ) {
-        Column {
-            content()
-        }
+        Column { content() }
     }
 }
-
-// =====================================================
-// ERROR STATE
-// =====================================================
 
 @Composable
-private fun ErrorState(
-    message: String,
-    onRetry: () -> Unit
-) {
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = CardWhite
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-
-            Text(
-                text = "Data Gagal Dimuat",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFFDC2626)
-            )
-
+private fun ErrorState(message: String, onRetry: () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = CardWhite)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Data Gagal Dimuat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = DangerRed)
             Spacer(Modifier.height(8.dp))
-
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.Gray
-            )
-
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
             Spacer(Modifier.height(16.dp))
-
-            Button(
-                onClick = onRetry,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = RoyalBlue
-                )
-            ) {
-                Text("Coba Lagi")
-            }
+            Button(onClick = onRetry, colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue)) { Text("Coba Lagi") }
         }
     }
 }
 
-// =====================================================
-// FORMAT RUPIAH
-// =====================================================
-
-private fun formatRp(amount: Double): String {
-    return NumberFormat
-        .getNumberInstance(Locale("id", "ID"))
-        .format(amount)
-}
+private fun formatRp(amount: Double): String =
+    NumberFormat.getNumberInstance(Locale("id", "ID")).format(amount)
