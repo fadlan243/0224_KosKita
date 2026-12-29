@@ -46,18 +46,6 @@ class PembayaranViewModel @Inject constructor(
 
     private var searchJob: Job? = null
 
-    init {
-        viewModelScope.launch {
-            val role = tokenManager.roleFlow.first()
-
-            _state.value = _state.value.copy(
-                userRole = role ?: ""
-            )
-
-            loadPembayaran()
-        }
-    }
-
     fun loadPembayaran() {
         searchPembayaran()
     }
