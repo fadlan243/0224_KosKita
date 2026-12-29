@@ -1,20 +1,19 @@
-
 package com.example.koskita.ui.navigation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Payment
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Report
-import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Divider
 import androidx.compose.material3.DrawerValue
@@ -52,11 +51,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 
 import com.example.koskita.ui.screen.home.HomeScreen
-import com.example.koskita.ui.screen.kamar.KamarScreen
 import com.example.koskita.ui.screen.kamar.DetailKamarScreen
-import com.example.koskita.ui.screen.penghuni.PenghuniScreen
-import com.example.koskita.ui.screen.pembayaran.PembayaranScreen
+import com.example.koskita.ui.screen.kamar.KamarScreen
 import com.example.koskita.ui.screen.keluhan.KeluhanScreen
+import com.example.koskita.ui.screen.pembayaran.PembayaranScreen
+import com.example.koskita.ui.screen.penghuni.PenghuniScreen
 import com.example.koskita.ui.screen.pengumuman.PengumumanScreen
 import com.example.koskita.ui.screen.profil.ProfilScreen
 
@@ -82,33 +81,18 @@ fun MainScreenWithSidebar(
     onLogout: () -> Unit
 ) {
     val navController = rememberNavController()
-
-    val drawerState = rememberDrawerState(
-        initialValue = DrawerValue.Closed
-    )
-
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    var showLogoutDialog by remember { mutableStateOf(false) }
 
-    var showLogoutDialog by remember {
-        mutableStateOf(false)
-    }
+    val currentBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = currentBackStackEntry?.destination?.route ?: "beranda"
 
-    val currentBackStackEntry by
-    navController.currentBackStackEntryAsState()
-
-    val currentRoute =
-        currentBackStackEntry?.destination?.route ?: "beranda"
-
-    val isPemilik = role.equals(
-        "Pemilik",
-        ignoreCase = true
-    )
+    val isPemilik = role.equals("Pemilik", ignoreCase = true)
 
     fun backToDashboard() {
         navController.navigate("beranda") {
-            popUpTo("beranda") {
-                inclusive = false
-            }
+            popUpTo("beranda") { inclusive = false }
             launchSingleTop = true
         }
     }
@@ -131,11 +115,7 @@ fun MainScreenWithSidebar(
         SidebarMenuItem("Profil", Icons.Default.Person, "profil")
     )
 
-    val menuItems = if (isPemilik) {
-        pemilikMenu
-    } else {
-        penghuniMenu
-    }
+    val menuItems = if (isPemilik) pemilikMenu else penghuniMenu
 
     val currentTitle = when {
         currentRoute == "beranda" && isPemilik -> "Dashboard"
@@ -152,8 +132,7 @@ fun MainScreenWithSidebar(
         else -> "KosKita"
     }
 
-    // X disembunyikan pada Dashboard/Beranda dan Detail Kamar.
-    val showCloseButton =
+    val showBackButton =
         currentRoute != "beranda" &&
                 !currentRoute.startsWith("detail_kamar/")
 
@@ -171,21 +150,13 @@ fun MainScreenWithSidebar(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(DeepNavy)
-                        .padding(
-                            horizontal = 20.dp,
-                            vertical = 28.dp
-                        )
+                        .padding(horizontal = 20.dp, vertical = 28.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
                                 .size(48.dp)
-                                .background(
-                                    RoyalGold,
-                                    RoundedCornerShape(14.dp)
-                                ),
+                                .background(RoyalGold, RoundedCornerShape(14.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -205,13 +176,8 @@ fun MainScreenWithSidebar(
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
-
                             Text(
-                                text = if (isPemilik) {
-                                    "PANEL PEMILIK"
-                                } else {
-                                    "PANEL PENGHUNI"
-                                },
+                                text = if (isPemilik) "PANEL PEMILIK" else "PANEL PENGHUNI",
                                 color = RoyalGold,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold
@@ -224,10 +190,7 @@ fun MainScreenWithSidebar(
 
                 Text(
                     text = "MENU UTAMA",
-                    modifier = Modifier.padding(
-                        horizontal = 20.dp,
-                        vertical = 8.dp
-                    ),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                     color = Color.Gray,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold
@@ -242,39 +205,24 @@ fun MainScreenWithSidebar(
                     menuItems.forEach { item ->
                         val selected =
                             currentRoute == item.route ||
-                                    (
-                                            item.route == "kamar" &&
-                                                    currentRoute.startsWith("detail_kamar/")
-                                            )
+                                    (item.route == "kamar" && currentRoute.startsWith("detail_kamar/"))
 
                         NavigationDrawerItem(
                             label = {
                                 Text(
                                     text = item.title,
-                                    fontWeight = if (selected) {
-                                        FontWeight.Bold
-                                    } else {
-                                        FontWeight.Normal
-                                    }
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
                                 )
                             },
                             selected = selected,
                             icon = {
-                                Icon(
-                                    imageVector = item.icon,
-                                    contentDescription = item.title
-                                )
+                                Icon(imageVector = item.icon, contentDescription = item.title)
                             },
                             onClick = {
-                                scope.launch {
-                                    drawerState.close()
-                                }
-
+                                scope.launch { drawerState.close() }
                                 navController.navigate(item.route) {
                                     launchSingleTop = true
-                                    popUpTo("beranda") {
-                                        saveState = true
-                                    }
+                                    popUpTo("beranda") { saveState = true }
                                     restoreState = true
                                 }
                             },
@@ -297,23 +245,11 @@ fun MainScreenWithSidebar(
                 )
 
                 NavigationDrawerItem(
-                    label = {
-                        Text(
-                            text = "Logout",
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    },
+                    label = { Text(text = "Logout", fontWeight = FontWeight.SemiBold) },
                     selected = false,
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.Logout,
-                            contentDescription = "Logout"
-                        )
-                    },
+                    icon = { Icon(imageVector = Icons.Default.Logout, contentDescription = "Logout") },
                     onClick = {
-                        scope.launch {
-                            drawerState.close()
-                        }
+                        scope.launch { drawerState.close() }
                         showLogoutDialog = true
                     },
                     colors = NavigationDrawerItemDefaults.colors(
@@ -322,10 +258,7 @@ fun MainScreenWithSidebar(
                         unselectedTextColor = LogoutRed
                     ),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.padding(
-                        horizontal = 12.dp,
-                        vertical = 12.dp
-                    )
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp)
                 )
             }
         }
@@ -342,13 +275,7 @@ fun MainScreenWithSidebar(
                         )
                     },
                     navigationIcon = {
-                        IconButton(
-                            onClick = {
-                                scope.launch {
-                                    drawerState.open()
-                                }
-                            }
-                        ) {
+                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
                             Icon(
                                 imageVector = Icons.Default.Menu,
                                 contentDescription = "Buka Menu",
@@ -357,14 +284,10 @@ fun MainScreenWithSidebar(
                         }
                     },
                     actions = {
-                        if (showCloseButton) {
-                            IconButton(
-                                onClick = {
-                                    backToDashboard()
-                                }
-                            ) {
+                        if (showBackButton) {
+                            IconButton(onClick = { backToDashboard() }) {
                                 Icon(
-                                    imageVector = Icons.Default.Close,
+                                    imageVector = Icons.Default.ArrowBack,
                                     contentDescription = "Kembali ke Dashboard",
                                     tint = White
                                 )
@@ -379,7 +302,6 @@ fun MainScreenWithSidebar(
                 )
             }
         ) { innerPadding ->
-
             NavHost(
                 navController = navController,
                 startDestination = "beranda",
@@ -392,14 +314,10 @@ fun MainScreenWithSidebar(
                         role = role,
                         onLogout = onLogout,
                         onShowAllPengumuman = {
-                            navController.navigate("pengumuman") {
-                                launchSingleTop = true
-                            }
+                            navController.navigate("pengumuman") { launchSingleTop = true }
                         },
                         onShowKamar = {
-                            navController.navigate("kamar") {
-                                launchSingleTop = true
-                            }
+                            navController.navigate("kamar") { launchSingleTop = true }
                         }
                     )
                 }
@@ -407,67 +325,39 @@ fun MainScreenWithSidebar(
                 composable("kamar") {
                     KamarScreen(
                         onKamarClick = { kamarId ->
-                            navController.navigate(
-                                "detail_kamar/$kamarId"
-                            )
+                            navController.navigate("detail_kamar/$kamarId")
                         }
                     )
                 }
 
                 composable(
                     route = "detail_kamar/{kamarId}",
-                    arguments = listOf(
-                        navArgument("kamarId") {
-                            type = NavType.IntType
-                        }
-                    )
+                    arguments = listOf(navArgument("kamarId") { type = NavType.IntType })
                 ) { backStackEntry ->
-                    val kamarId = backStackEntry
-                        .arguments
-                        ?.getInt("kamarId") ?: 0
-
+                    val kamarId = backStackEntry.arguments?.getInt("kamarId") ?: 0
                     DetailKamarScreen(
                         kamarId = kamarId,
-                        onBack = {
-                            navController.popBackStack()
-                        }
+                        onBack = { navController.popBackStack() }
                     )
                 }
 
-                composable("penghuni") {
-                    PenghuniScreen()
-                }
+                composable("penghuni") { PenghuniScreen() }
 
                 composable("pembayaran") {
-                    PembayaranScreen(
-                        onBackToDashboard = {
-                            backToDashboard()
-                        }
-                    )
+                    PembayaranScreen(onBackToDashboard = { backToDashboard() })
                 }
 
                 composable("keluhan") {
                     KeluhanScreen(
                         role = role,
-                        onOpenDrawer = {
-                            scope.launch {
-                                drawerState.open()
-                            }
-                        }
+                        onOpenDrawer = { scope.launch { drawerState.open() } }
                     )
                 }
 
-                composable("pengumuman") {
-                    PengumumanScreen(
-                        role = role
-                    )
-                }
+                composable("pengumuman") { PengumumanScreen(role = role) }
 
                 composable("profil") {
-                    ProfilScreen(
-                        role = role,
-                        onLogout = onLogout
-                    )
+                    ProfilScreen(role = role, onLogout = onLogout)
                 }
             }
         }
@@ -475,20 +365,9 @@ fun MainScreenWithSidebar(
 
     if (showLogoutDialog) {
         AlertDialog(
-            onDismissRequest = {
-                showLogoutDialog = false
-            },
-            title = {
-                Text(
-                    text = "Konfirmasi Logout",
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    text = "Apakah Anda yakin ingin keluar dari akun KosKita?"
-                )
-            },
+            onDismissRequest = { showLogoutDialog = false },
+            title = { Text(text = "Konfirmasi Logout", fontWeight = FontWeight.Bold) },
+            text = { Text(text = "Apakah Anda yakin ingin keluar dari akun KosKita?") },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -496,23 +375,12 @@ fun MainScreenWithSidebar(
                         onLogout()
                     }
                 ) {
-                    Text(
-                        text = "Logout",
-                        color = LogoutRed,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(text = "Logout", color = LogoutRed, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(
-                    onClick = {
-                        showLogoutDialog = false
-                    }
-                ) {
-                    Text(
-                        text = "Batal",
-                        color = DeepNavy
-                    )
+                TextButton(onClick = { showLogoutDialog = false }) {
+                    Text(text = "Batal", color = DeepNavy)
                 }
             }
         )
