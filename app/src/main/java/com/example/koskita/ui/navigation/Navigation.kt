@@ -1,16 +1,29 @@
-
 package com.example.koskita.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.navigation.NavType
-import androidx.navigation.navArgument
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+
+import com.example.koskita.data.local.TokenManager
 import com.example.koskita.ui.screen.auth.LoginScreen
 import com.example.koskita.ui.screen.auth.RegisterScreen
 
+import kotlinx.coroutines.launch
+
+// =====================================================
+// ROUTES
+// =====================================================
+
 object Routes {
+
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val HOME = "home/{role}"
@@ -18,71 +31,178 @@ object Routes {
     fun home(role: String) = "home/$role"
 }
 
+// =====================================================
+// APP NAVIGATION
+// =====================================================
+
 @Composable
-fun AppNavigation() {
+fun AppNavigation(
+    tokenManager: TokenManager
+) {
+
     val navController = rememberNavController()
+
+    val scope = rememberCoroutineScope()
+
+    // =================================================
+    // OBSERVE ACCESS TOKEN
+    // =================================================
+
+    val accessToken by tokenManager.accessTokenFlow
+        .collectAsState(initial = null)
+
+    // =================================================
+    // CURRENT ROUTE
+    // =================================================
+
+    val currentBackStackEntry by
+    navController.currentBackStackEntryAsState()
+
+    val currentRoute =
+        currentBackStackEntry?.destination?.route
+
+    // =================================================
+    // HANDLE EXPIRED SESSION
+    // =================================================
+
+    LaunchedEffect(accessToken, currentRoute) {
+
+        if (
+            accessToken.isNullOrBlank() &&
+            currentRoute == Routes.HOME
+        ) {
+
+            navController.navigate(Routes.LOGIN) {
+
+                popUpTo(Routes.HOME) {
+                    inclusive = true
+                }
+
+                launchSingleTop = true
+            }
+        }
+    }
+
+    // =================================================
+    // NAVIGATION HOST
+    // =================================================
 
     NavHost(
         navController = navController,
         startDestination = Routes.LOGIN
     ) {
 
-        // SATU HALAMAN LOGIN UNTUK SEMUA ROLE
+        // =============================================
+        // LOGIN
+        // =============================================
+
         composable(Routes.LOGIN) {
+
             LoginScreen(
+
                 onLoginSuccess = { role ->
-                    navController.navigate(Routes.home(role)) {
+
+                    navController.navigate(
+                        Routes.home(role)
+                    ) {
+
                         popUpTo(Routes.LOGIN) {
                             inclusive = true
                         }
+
+                        launchSingleTop = true
                     }
                 },
+
                 onNavigateToRegister = {
-                    navController.navigate(Routes.REGISTER)
+
+                    navController.navigate(
+                        Routes.REGISTER
+                    )
                 }
             )
         }
 
-        // REGISTRASI KHUSUS PENGHUNI
+        // =============================================
+        // REGISTER
+        // =============================================
+
         composable(Routes.REGISTER) {
+
             RegisterScreen(
+
                 role = "Penghuni",
+
                 onRegisterSuccess = {
-                    navController.navigate(Routes.LOGIN) {
+
+                    navController.navigate(
+                        Routes.LOGIN
+                    ) {
+
                         popUpTo(Routes.REGISTER) {
                             inclusive = true
                         }
+
+                        launchSingleTop = true
                     }
                 },
+
                 onNavigateToLogin = {
-                    navController.navigate(Routes.LOGIN) {
+
+                    navController.navigate(
+                        Routes.LOGIN
+                    ) {
+
                         popUpTo(Routes.REGISTER) {
                             inclusive = true
                         }
+
+                        launchSingleTop = true
                     }
                 }
             )
         }
 
-        // HALAMAN UTAMA BERDASARKAN ROLE DARI BACKEND
+        // =============================================
+        // HOME BERDASARKAN ROLE
+        // =============================================
+
         composable(
+
             route = Routes.HOME,
+
             arguments = listOf(
                 navArgument("role") {
                     type = NavType.StringType
                 }
             )
+
         ) { backStackEntry ->
 
             val role = backStackEntry.arguments
                 ?.getString("role") ?: "Penghuni"
 
             MainScreenWithSidebar(
+
                 role = role,
+
                 onLogout = {
-                    navController.navigate(Routes.LOGIN) {
-                        popUpTo(Routes.HOME) {
-                            inclusive = true
+
+                    scope.launch {
+
+                        // Hapus access token dan refresh token
+                        tokenManager.clear()
+
+                        // Kembali ke halaman Login
+                        navController.navigate(
+                            Routes.LOGIN
+                        ) {
+
+                            popUpTo(Routes.HOME) {
+                                inclusive = true
+                            }
+
+                            launchSingleTop = true
                         }
                     }
                 }
