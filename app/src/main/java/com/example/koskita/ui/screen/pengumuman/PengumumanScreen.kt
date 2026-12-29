@@ -1,10 +1,14 @@
-
 package com.example.koskita.ui.screen.pengumuman
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,7 +27,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -34,6 +42,7 @@ import com.example.koskita.data.remote.dto.PengumumanResponse
 
 private val Navy = Color(0xFF0D2C54)
 private val RoyalBlue = Color(0xFF2563EB)
+private val RoyalGold = Color(0xFFF59E0B)
 private val PageBackground = Color(0xFFF4F7FC)
 private val CardWhite = Color.White
 private val TextDark = Color(0xFF1E293B)
@@ -50,17 +59,13 @@ fun PengumumanScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val isPemilik = role.trim().equals(
-        "Pemilik",
-        ignoreCase = true
-    )
+    val isPemilik = role.trim().equals("Pemilik", ignoreCase = true)
 
     var showForm by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<PengumumanResponse?>(null) }
     var deleting by remember { mutableStateOf<PengumumanResponse?>(null) }
     var searchQuery by remember { mutableStateOf("") }
 
-    // NOTIFIKASI
     LaunchedEffect(state.error, state.actionSuccess) {
         val message = state.error ?: state.actionSuccess
 
@@ -81,8 +86,7 @@ fun PengumumanScreen(
         Column(
             modifier = Modifier.fillMaxSize()
         ) {
-
-            // HEADER
+            // HEADER HALAMAN
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -95,16 +99,16 @@ fun PengumumanScreen(
                     )
                     .padding(
                         horizontal = 20.dp,
-                        vertical = 22.dp
+                        vertical = 20.dp
                     )
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(13.dp),
                         color = Color.White.copy(alpha = 0.14f),
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(46.dp)
                     ) {
                         Box(
                             contentAlignment = Alignment.Center
@@ -118,17 +122,19 @@ fun PengumumanScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(13.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
 
-                    Column {
+                    Column(
+                        modifier = Modifier.weight(1f)
+                    ) {
                         Text(
                             text = "Pengumuman",
-                            fontSize = 23.sp,
+                            fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
 
-                        Spacer(modifier = Modifier.height(3.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
 
                         Text(
                             text = if (isPemilik) {
@@ -141,43 +147,6 @@ fun PengumumanScreen(
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color.White.copy(alpha = 0.12f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(15.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Notifications,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(25.dp)
-                        )
-
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        Column {
-                            Text(
-                                text = "Total Pengumuman",
-                                fontSize = 12.sp,
-                                color = Color.White.copy(alpha = 0.78f)
-                            )
-
-                            Text(
-                                text = "${state.data.size} Pengumuman",
-                                fontSize = 19.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        }
-                    }
-                }
             }
 
             // PENCARIAN
@@ -185,15 +154,13 @@ fun PengumumanScreen(
                 value = searchQuery,
                 onValueChange = {
                     searchQuery = it
-                    viewModel.loadPengumuman(
-                        it.ifBlank { null }
-                    )
+                    viewModel.loadPengumuman(it.ifBlank { null })
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(
                         horizontal = 16.dp,
-                        vertical = 18.dp
+                        vertical = 14.dp
                     ),
                 placeholder = {
                     Text(
@@ -229,36 +196,52 @@ fun PengumumanScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "Daftar Pengumuman",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextDark
-                )
+                Column {
+                    Text(
+                        text = "Daftar Pengumuman",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextDark
+                    )
 
-                Text(
-                    text = "${state.data.size} data",
-                    fontSize = 12.sp,
-                    color = TextMuted
-                )
+                    Text(
+                        text = if (isPemilik) {
+                            "Kelola informasi kos"
+                        } else {
+                            "Informasi untuk penghuni"
+                        },
+                        fontSize = 11.sp,
+                        color = TextMuted
+                    )
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color(0xFFEFF6FF)
+                ) {
+                    Text(
+                        text = "${state.data.size} data",
+                        modifier = Modifier.padding(
+                            horizontal = 12.dp,
+                            vertical = 6.dp
+                        ),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = RoyalBlue
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // KONTEN
+            // DAFTAR PENGUMUMAN
             when {
-                state.isLoading -> {
-                    Box(
+                state.isLoading && state.data.isEmpty() -> {
+                    PengumumanLoadingState(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(
-                            color = RoyalBlue,
-                            strokeWidth = 3.dp
-                        )
-                    }
+                            .weight(1f)
+                    )
                 }
 
                 state.data.isEmpty() -> {
@@ -277,33 +260,35 @@ fun PengumumanScreen(
                         contentPadding = PaddingValues(
                             start = 16.dp,
                             end = 16.dp,
-                            top = 8.dp,
-                            bottom = 100.dp
+                            top = 4.dp,
+                            bottom = 110.dp
                         ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         items(
                             items = state.data,
                             key = { it.id }
                         ) { pengumuman ->
-                            PengumumanCard(
-                                pengumuman = pengumuman,
-                                isPemilik = isPemilik,
-                                onEdit = {
-                                    editing = pengumuman
-                                    showForm = true
-                                },
-                                onDelete = {
-                                    deleting = pengumuman
-                                }
-                            )
+                            PengumumanAnimatedItem {
+                                PengumumanCard(
+                                    pengumuman = pengumuman,
+                                    isPemilik = isPemilik,
+                                    onEdit = {
+                                        editing = pengumuman
+                                        showForm = true
+                                    },
+                                    onDelete = {
+                                        deleting = pengumuman
+                                    }
+                                )
+                            }
                         }
                     }
                 }
             }
         }
 
-        // FLOATING ACTION BUTTON KHUSUS PEMILIK
+        // FLOATING ACTION BUTTON
         if (isPemilik) {
             FloatingActionButton(
                 onClick = {
@@ -323,11 +308,12 @@ fun PengumumanScreen(
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = "Tambah Pengumuman",
-                    modifier = Modifier.size(27.dp)
+                    modifier = Modifier.size(28.dp)
                 )
             }
         }
 
+        // SNACKBAR
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
@@ -425,6 +411,48 @@ fun PengumumanScreen(
 }
 
 // ======================================================
+// ANIMASI ITEM
+// ======================================================
+
+@Composable
+private fun PengumumanAnimatedItem(
+    content: @Composable () -> Unit
+) {
+    var visible by remember { mutableStateOf(false) }
+
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = 350,
+            easing = FastOutSlowInEasing
+        ),
+        label = "pengumumanAlpha"
+    )
+
+    val translationY by animateFloatAsState(
+        targetValue = if (visible) 0f else 24f,
+        animationSpec = tween(
+            durationMillis = 350,
+            easing = FastOutSlowInEasing
+        ),
+        label = "pengumumanTranslation"
+    )
+
+    LaunchedEffect(Unit) {
+        visible = true
+    }
+
+    Box(
+        modifier = Modifier.graphicsLayer {
+            this.alpha = alpha
+            this.translationY = translationY
+        }
+    ) {
+        content()
+    }
+}
+
+// ======================================================
 // KARTU PENGUMUMAN
 // ======================================================
 
@@ -435,53 +463,112 @@ private fun PengumumanCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = CardWhite
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
-        )
+    var revealed by remember(pengumuman.id) {
+        mutableStateOf(false)
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pointerInput(pengumuman.id, isPemilik) {
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { _, dragAmount ->
+                            if (isPemilik) {
+                                if (dragAmount < -8f) {
+                                    revealed = true
+                                } else if (dragAmount > 8f) {
+                                    revealed = false
+                                }
+                            }
+                        }
+                    )
+                }
+                .animateContentSize(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = CardWhite
+            ),
+            elevation = CardDefaults.cardElevation(
+                defaultElevation = 3.dp
+            )
         ) {
-            // IKON DAN JUDUL
-            Row(
-                verticalAlignment = Alignment.Top
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFEFF6FF),
-                    modifier = Modifier.size(43.dp)
+            Column {
+                // BAGIAN ATAS KARTU
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(112.dp)
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    Navy,
+                                    RoyalBlue
+                                )
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center
+                    Icon(
+                        imageVector = Icons.Default.Notifications,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(48.dp)
+                    )
+
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(12.dp),
+                        shape = RoundedCornerShape(50),
+                        color = Color.White.copy(alpha = 0.16f)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Notifications,
-                            contentDescription = null,
-                            tint = RoyalBlue,
-                            modifier = Modifier.size(23.dp)
+                        Text(
+                            text = "PENGUMUMAN",
+                            modifier = Modifier.padding(
+                                horizontal = 11.dp,
+                                vertical = 6.dp
+                            ),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
+
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(12.dp),
+                        shape = RoundedCornerShape(50),
+                        color = RoyalGold
+                    ) {
+                        Text(
+                            text = "Informasi Kos",
+                            modifier = Modifier.padding(
+                                horizontal = 10.dp,
+                                vertical = 5.dp
+                            ),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Navy
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
-
+                // ISI KARTU
                 Column(
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.padding(16.dp)
                 ) {
                     Text(
                         text = pengumuman.judul,
-                        fontSize = 15.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextDark
+                        color = Navy
                     )
 
-                    Spacer(modifier = Modifier.height(5.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically
@@ -490,10 +577,10 @@ private fun PengumumanCard(
                             imageVector = Icons.Default.Person,
                             contentDescription = null,
                             tint = TextMuted,
-                            modifier = Modifier.size(14.dp)
+                            modifier = Modifier.size(15.dp)
                         )
 
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
 
                         Text(
                             text = pengumuman.namaPembuat,
@@ -501,92 +588,208 @@ private fun PengumumanCard(
                             color = TextMuted
                         )
                     }
-                }
-            }
 
-            Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(13.dp))
 
-            Divider(
-                color = BorderColor,
-                thickness = 1.dp
-            )
+                    HorizontalDivider(
+                        color = BorderColor,
+                        thickness = 1.dp
+                    )
 
-            Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-            // ISI PENGUMUMAN
-            Text(
-                text = pengumuman.isi,
-                fontSize = 13.sp,
-                color = TextDark,
-                lineHeight = 21.sp
-            )
+                    Text(
+                        text = pengumuman.isi,
+                        fontSize = 13.sp,
+                        color = TextDark,
+                        lineHeight = 21.sp
+                    )
 
-            Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-            // TANGGAL
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CalendarToday,
-                    contentDescription = null,
-                    tint = TextMuted,
-                    modifier = Modifier.size(14.dp)
-                )
-
-                Spacer(modifier = Modifier.width(6.dp))
-
-                Text(
-                    text = pengumuman.createdAt.take(10),
-                    fontSize = 11.sp,
-                    color = TextMuted
-                )
-            }
-
-            // AKSI PEMILIK
-            if (isPemilik) {
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Divider(
-                    color = BorderColor,
-                    thickness = 1.dp
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(
-                        onClick = onEdit
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Edit,
+                            imageVector = Icons.Default.CalendarToday,
                             contentDescription = null,
-                            modifier = Modifier.size(17.dp)
+                            tint = RoyalBlue,
+                            modifier = Modifier.size(15.dp)
                         )
 
-                        Spacer(modifier = Modifier.width(5.dp))
+                        Spacer(modifier = Modifier.width(7.dp))
 
-                        Text("Edit")
+                        Text(
+                            text = pengumuman.createdAt.take(10),
+                            fontSize = 11.sp,
+                            color = TextMuted
+                        )
                     }
 
-                    TextButton(
-                        onClick = onDelete,
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = DangerRed
+                    if (isPemilik) {
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                            text = if (revealed) {
+                                "Pilih tindakan di bawah kartu"
+                            } else {
+                                "Geser ke kiri untuk mengelola pengumuman"
+                            },
+                            fontSize = 10.sp,
+                            color = TextMuted
                         )
+                    }
+                }
+            }
+        }
+
+        // TOMBOL AKSI SETELAH SWIPE
+        AnimatedVisibility(
+            visible = revealed && isPemilik,
+            enter = fadeIn(
+                animationSpec = tween(180)
+            ),
+            exit = fadeOut(
+                animationSpec = tween(150)
+            )
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 9.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                PengumumanActionButton(
+                    label = "Edit",
+                    icon = Icons.Default.Edit,
+                    color = RoyalBlue,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        revealed = false
+                        onEdit()
+                    }
+                )
+
+                PengumumanActionButton(
+                    label = "Hapus",
+                    icon = Icons.Default.Delete,
+                    color = DangerRed,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        revealed = false
+                        onDelete()
+                    }
+                )
+            }
+        }
+    }
+}
+
+// ======================================================
+// TOMBOL AKSI
+// ======================================================
+
+@Composable
+private fun PengumumanActionButton(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    color: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .height(62.dp),
+        shape = RoundedCornerShape(13.dp),
+        color = color.copy(alpha = 0.09f),
+        onClick = onClick
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = color,
+                modifier = Modifier.size(20.dp)
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = color
+            )
+        }
+    }
+}
+
+// ======================================================
+// LOADING STATE
+// ======================================================
+
+@Composable
+private fun PengumumanLoadingState(
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        repeat(3) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(210.dp),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color.White
+                ),
+                elevation = CardDefaults.cardElevation(
+                    defaultElevation = 2.dp
+                )
+            ) {
+                Column {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(100.dp)
+                            .background(Color(0xFFE2E8F0))
+                    )
+
+                    Column(
+                        modifier = Modifier.padding(16.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = null,
-                            modifier = Modifier.size(17.dp)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.65f)
+                                .height(14.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFFE2E8F0))
                         )
 
-                        Spacer(modifier = Modifier.width(5.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
-                        Text("Hapus")
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(9.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFFF1F5F9))
+                        )
+
+                        Spacer(modifier = Modifier.height(7.dp))
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.8f)
+                                .height(9.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFFF1F5F9))
+                        )
                     }
                 }
             }

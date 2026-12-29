@@ -2,837 +2,1169 @@
 package com.example.koskita.ui.screen.keluhan
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.koskita.data.remote.dto.KeluhanResponse
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 
-private val Navy = Color(0xFF0D2C54)
+private val DeepNavy = Color(0xFF0D2C54)
 private val RoyalBlue = Color(0xFF2563EB)
-private val PageBackground = Color(0xFFF4F7FC)
-private val CardWhite = Color(0xFFFFFFFF)
-private val TextDark = Color(0xFF1E293B)
-private val TextMuted = Color(0xFF64748B)
-private val BorderColor = Color(0xFFE2E8F0)
+private val RoyalGold = Color(0xFFF59E0B)
+private val Green = Color(0xFF10B981)
+private val BackgroundColor = Color(0xFFF4F7FC)
 private val DangerRed = Color(0xFFDC2626)
-private val SuccessGreen = Color(0xFF059669)
-private val WarningOrange = Color(0xFFD97706)
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Suppress("UNUSED_PARAMETER")
 @Composable
 fun KeluhanScreen(
     role: String,
     viewModel: KeluhanViewModel = hiltViewModel(),
-    onOpenDrawer: () -> Job
+    onOpenDrawer: () -> Unit = {}
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val isPemilik = role.equals("Pemilik", ignoreCase = true)
 
-    // Normalisasi role agar tidak sensitif huruf besar/kecil.
-    val isPemilik = role.trim().equals("Pemilik", ignoreCase = true)
-    val isPenghuni = role.trim().equals("Penghuni", ignoreCase = true)
-
-    var showForm by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<KeluhanResponse?>(null) }
-    var deleting by remember { mutableStateOf<KeluhanResponse?>(null) }
-    var tanggapanTarget by remember { mutableStateOf<KeluhanResponse?>(null) }
+    var showFormDialog by remember { mutableStateOf(false) }
+    var selectedEdit by remember { mutableStateOf<KeluhanResponse?>(null) }
+    var selectedDetail by remember { mutableStateOf<KeluhanResponse?>(null) }
+    var selectedTanggapan by remember { mutableStateOf<KeluhanResponse?>(null) }
+    var selectedDelete by remember { mutableStateOf<KeluhanResponse?>(null) }
 
     var searchQuery by remember { mutableStateOf("") }
-    var statusFilter by remember { mutableStateOf("") }
+    var statusFilter by remember { mutableStateOf("Semua") }
+    var firstFilterEffect by remember { mutableStateOf(true) }
+    var showInitialSkeleton by remember { mutableStateOf(true) }
 
-    // Pesan sukses dan error.
-    LaunchedEffect(state.error, state.actionSuccess) {
-        val message = state.error ?: state.actionSuccess
+    LaunchedEffect(Unit) {
+        delay(700)
+        showInitialSkeleton = false
+    }
 
-        if (!message.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(
-                message = message,
-                duration = SnackbarDuration.Short
+    LaunchedEffect(searchQuery, statusFilter) {
+        if (firstFilterEffect) {
+            firstFilterEffect = false
+        } else {
+            viewModel.loadKeluhan(
+                search = searchQuery.trim().ifBlank { null },
+                status = statusFilter.takeIf { it != "Semua" }
             )
-            viewModel.clearMessages()
         }
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(PageBackground)
+            .background(BackgroundColor)
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize()
-        ) {
+        when {
+            state.isLoading &&
+                    state.data.isEmpty() &&
+                    showInitialSkeleton -> {
 
-            // HEADER HALAMAN
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        color = Navy,
-                        shape = RoundedCornerShape(
-                            bottomStart = 24.dp,
-                            bottomEnd = 24.dp
-                        )
-                    )
-                    .padding(
-                        start = 20.dp,
-                        end = 20.dp,
-                        top = 20.dp,
-                        bottom = 24.dp
-                    )
-            ) {
-                Text(
-                    text = if (isPemilik) "Kelola Keluhan" else "Keluhan Saya",
-                    fontSize = 23.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = if (isPemilik) {
-                        "Kelola dan tanggapi keluhan dari penghuni kos."
-                    } else {
-                        "Sampaikan kendala selama tinggal di kos."
-                    },
-                    fontSize = 13.sp,
-                    color = Color.White.copy(alpha = 0.78f)
-                )
-
-                Spacer(modifier = Modifier.height(18.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    SummaryCard(
-                        title = "Total",
-                        value = state.data.size.toString(),
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    SummaryCard(
-                        title = "Baru",
-                        value = state.data.count {
-                            it.status.equals("Baru", ignoreCase = true)
-                        }.toString(),
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    SummaryCard(
-                        title = "Diproses",
-                        value = state.data.count {
-                            it.status.equals("Diproses", ignoreCase = true)
-                        }.toString(),
-                        modifier = Modifier.weight(1f)
-                    )
+                    items(5) {
+                        KeluhanSkeletonCard()
+                    }
                 }
             }
 
-            // SEARCH
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = {
-                    searchQuery = it
-                    viewModel.loadKeluhan(
-                        it.ifBlank { null },
-                        statusFilter.ifBlank { null }
-                    )
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 18.dp),
-                placeholder = {
-                    Text("Cari judul keluhan...")
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Cari",
-                        tint = TextMuted
-                    )
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = RoyalBlue,
-                    unfocusedBorderColor = BorderColor,
-                    focusedContainerColor = CardWhite,
-                    unfocusedContainerColor = CardWhite
-                )
-            )
+            state.error != null &&
+                    state.data.isEmpty() &&
+                    state.summaryData.isEmpty() -> {
 
-            // FILTER STATUS
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 18.dp)
-            ) {
-                Text(
-                    text = "Filter Status",
-                    modifier = Modifier.padding(horizontal = 18.dp),
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextDark
-                )
-
-                Row(
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    val filters = listOf(
-                        "" to "Semua",
-                        "Baru" to "Baru",
-                        "Diproses" to "Diproses",
-                        "Selesai" to "Selesai"
+                    Icon(
+                        Icons.Default.ReportProblem,
+                        contentDescription = null,
+                        tint = Color.Gray,
+                        modifier = Modifier.size(56.dp)
                     )
 
-                    filters.forEach { (value, label) ->
-                        FilterChip(
-                            selected = statusFilter == value,
-                            onClick = {
-                                statusFilter = value
-                                viewModel.loadKeluhan(
-                                    searchQuery.ifBlank { null },
-                                    value.ifBlank { null }
-                                )
-                            },
-                            label = {
-                                Text(label)
-                            },
-                            shape = RoundedCornerShape(50),
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = Navy,
-                                selectedLabelColor = Color.White,
-                                containerColor = Color.White,
-                                labelColor = TextMuted
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = statusFilter == value,
-                                borderColor = BorderColor,
-                                selectedBorderColor = Navy
-                            )
+                    Spacer(Modifier.height(12.dp))
+
+                    Text(
+                        "Gagal memuat data keluhan",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = DeepNavy
+                    )
+
+                    Text(
+                        state.error ?: "Terjadi kesalahan.",
+                        color = Color.Gray
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+
+                    Button(
+                        onClick = { viewModel.refresh() },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = RoyalBlue
                         )
-                    }
-                }
-            }
-
-            // JUDUL DAFTAR
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Daftar Keluhan",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = TextDark
-                )
-
-                Text(
-                    text = "${state.data.size} data",
-                    fontSize = 12.sp,
-                    color = TextMuted
-                )
-            }
-
-            // LIST KELUHAN
-            when {
-                state.isLoading -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(
-                            color = RoyalBlue,
-                            strokeWidth = 3.dp
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = null
                         )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Coba Lagi")
                     }
                 }
+            }
 
-                state.data.isEmpty() -> {
-                    EmptyKeluhanState(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f)
-                            .padding(24.dp)
-                    )
-                }
-
-                else -> {
+            else -> {
+                PullToRefreshBox(
+                    isRefreshing = state.isLoading,
+                    onRefresh = { viewModel.refresh() },
+                    modifier = Modifier.fillMaxSize()
+                ) {
                     LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
+                        modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             start = 16.dp,
                             end = 16.dp,
-                            top = 10.dp,
+                            top = 16.dp,
                             bottom = 100.dp
                         ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        items(
-                            items = state.data,
-                            key = { it.id }
-                        ) { keluhan ->
-                            KeluhanCard(
-                                keluhan = keluhan,
-                                role = role,
-                                onEdit = {
-                                    editing = keluhan
-                                    showForm = true
-                                },
-                                onDelete = {
-                                    deleting = keluhan
-                                },
-                                onTanggapi = {
-                                    tanggapanTarget = keluhan
+                        // HEADER MENGIKUTI KAMARSCREEN
+                        item {
+                            Column {
+                                Text(
+                                    "Daftar Keluhan",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = DeepNavy
+                                )
+
+                                Text(
+                                    if (isPemilik) {
+                                        "Kelola dan tanggapi keluhan dari penghuni."
+                                    } else {
+                                        "Lihat informasi dan perkembangan keluhan."
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color.Gray
+                                )
+                            }
+                        }
+
+                        // RINGKASAN TEPAT DI BAWAH HEADER
+                        item {
+                            Column {
+                                Text(
+                                    "Ringkasan Keluhan",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = DeepNavy
+                                )
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 9.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                                ) {
+                                    SummaryKeluhanCard(
+                                        modifier = Modifier.weight(1f),
+                                        title = "Total",
+                                        count = state.summaryData.size,
+                                        icon = Icons.Default.ReceiptLong,
+                                        color = RoyalBlue
+                                    )
+
+                                    SummaryKeluhanCard(
+                                        modifier = Modifier.weight(1f),
+                                        title = "Baru",
+                                        count = state.summaryData.count {
+                                            it.status.equals("Baru", true)
+                                        },
+                                        icon = Icons.Default.FiberNew,
+                                        color = RoyalGold
+                                    )
+
+                                    SummaryKeluhanCard(
+                                        modifier = Modifier.weight(1f),
+                                        title = "Diproses",
+                                        count = state.summaryData.count {
+                                            it.status.equals("Diproses", true)
+                                        },
+                                        icon = Icons.Default.PendingActions,
+                                        color = Green
+                                    )
                                 }
+                            }
+                        }
+
+                        // SEARCH
+                        item {
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = {
+                                    Text("Cari judul atau isi keluhan...")
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Default.Search,
+                                        contentDescription = "Cari"
+                                    )
+                                },
+                                trailingIcon = {
+                                    if (searchQuery.isNotEmpty()) {
+                                        IconButton(
+                                            onClick = { searchQuery = "" }
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Close,
+                                                contentDescription = "Hapus pencarian"
+                                            )
+                                        }
+                                    }
+                                },
+                                singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = RoyalBlue,
+                                    unfocusedBorderColor = Color(0xFFD8E0EC),
+                                    focusedLabelColor = RoyalBlue,
+                                    cursorColor = RoyalBlue,
+                                    focusedTextColor = DeepNavy,
+                                    unfocusedTextColor = DeepNavy,
+                                    focusedContainerColor = Color.White,
+                                    unfocusedContainerColor = Color.White
+                                )
                             )
+                        }
+
+                        // FILTER
+                        item {
+                            Column {
+                                Text(
+                                    "Filter Status",
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = DeepNavy,
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 7.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    listOf(
+                                        "Semua",
+                                        "Baru",
+                                        "Diproses",
+                                        "Selesai"
+                                    ).forEach { status ->
+                                        FilterChip(
+                                            selected = statusFilter == status,
+                                            onClick = {
+                                                statusFilter = status
+                                            },
+                                            label = {
+                                                Text(status, fontSize = 11.sp)
+                                            },
+                                            shape = RoundedCornerShape(10.dp),
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = DeepNavy,
+                                                selectedLabelColor = Color.White
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // PESAN
+                        if (state.error != null) {
+                            item {
+                                KeluhanMessage(
+                                    message = state.error.orEmpty(),
+                                    isError = true,
+                                    onClose = { viewModel.clearMessages() }
+                                )
+                            }
+                        }
+
+                        if (state.actionSuccess != null) {
+                            item {
+                                KeluhanMessage(
+                                    message = state.actionSuccess.orEmpty(),
+                                    isError = false,
+                                    onClose = { viewModel.clearMessages() }
+                                )
+                            }
+                        }
+
+                        // JUDUL DAFTAR
+                        item {
+                            Text(
+                                "Daftar Keluhan",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = DeepNavy
+                            )
+                        }
+
+                        if (state.data.isEmpty()) {
+                            item {
+                                EmptyKeluhanState(
+                                    isPemilik = isPemilik,
+                                    isSearching = searchQuery.isNotBlank() ||
+                                            statusFilter != "Semua"
+                                )
+                            }
+                        } else {
+                            items(
+                                items = state.data,
+                                key = { it.id }
+                            ) { keluhan ->
+                                KeluhanAnimatedItem {
+                                    KeluhanCard(
+                                        keluhan = keluhan,
+                                        isPemilik = isPemilik,
+                                        onDetail = {
+                                            selectedDetail = keluhan
+                                        },
+                                        onEdit = {
+                                            selectedEdit = keluhan
+                                            showFormDialog = true
+                                        },
+                                        onTanggapi = {
+                                            selectedTanggapan = keluhan
+                                        },
+                                        onDelete = {
+                                            selectedDelete = keluhan
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
 
-        // SNACKBAR
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(12.dp)
-        )
-
-        // TOMBOL TAMBAH KELUHAN KHUSUS PENGHUNI
-        if (isPenghuni) {
+        // FAB PENGHUNI
+        if (!isPemilik) {
             FloatingActionButton(
                 onClick = {
-                    editing = null
-                    showForm = true
+                    selectedEdit = null
+                    showFormDialog = true
                 },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(
-                        end = 20.dp,
-                        bottom = 24.dp
-                    ),
+                    .padding(20.dp),
                 containerColor = RoyalBlue,
-                contentColor = Color.White,
-                shape = RoundedCornerShape(16.dp)
+                contentColor = Color.White
             ) {
                 Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Tambah Keluhan",
-                    modifier = Modifier.size(28.dp)
+                    Icons.Default.Add,
+                    contentDescription = "Tambah Keluhan"
                 )
             }
         }
     }
 
-    // FORM BUAT / EDIT KELUHAN
-    if (showForm) {
-        KeluhanFormDialog(
-            initial = editing,
-            onDismiss = {
-                showForm = false
-                editing = null
-            },
-            onSubmit = { judul, isi ->
-                if (editing != null) {
-                    viewModel.updateKeluhan(
-                        editing!!.id,
-                        judul,
-                        isi
-                    )
-                } else {
-                    viewModel.createKeluhan(
-                        judul,
-                        isi
-                    )
-                }
-
-                showForm = false
-                editing = null
-            }
-        )
-    }
-
-    // DIALOG TANGGAPAN
-    tanggapanTarget?.let { target ->
-        TanggapanDialog(
-            keluhan = target,
-            onDismiss = {
-                tanggapanTarget = null
-            },
-            onSubmit = { tanggapan, status ->
-                viewModel.tanggapiKeluhan(
-                    target.id,
-                    tanggapan,
-                    status
-                )
-                tanggapanTarget = null
-            }
-        )
-    }
-
-    // KONFIRMASI HAPUS PERMANEN
-    deleting?.let { target ->
+    // DIALOG DETAIL
+    selectedDetail?.let { keluhan ->
         AlertDialog(
-            onDismissRequest = {
-                deleting = null
-            },
-            shape = RoundedCornerShape(22.dp),
-            containerColor = Color.White,
+            onDismissRequest = { selectedDetail = null },
             icon = {
                 Icon(
-                    imageVector = Icons.Default.Delete,
+                    Icons.Default.Description,
                     contentDescription = null,
-                    tint = DangerRed,
-                    modifier = Modifier.size(30.dp)
+                    tint = RoyalBlue
                 )
             },
             title = {
                 Text(
-                    text = "Hapus Keluhan?",
+                    "Detail Keluhan",
                     fontWeight = FontWeight.Bold,
-                    color = TextDark
+                    color = DeepNavy
                 )
             },
             text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        keluhan.judul,
+                        fontWeight = FontWeight.Bold,
+                        color = DeepNavy
+                    )
+
+                    Text(
+                        keluhan.createdAt,
+                        fontSize = 11.sp,
+                        color = Color.Gray
+                    )
+
+                    StatusKeluhanChip(keluhan.status)
+
+                    HorizontalDivider(color = Color(0xFFE2E8F0))
+
+                    Text(
+                        "Deskripsi Keluhan",
+                        fontWeight = FontWeight.Bold,
+                        color = DeepNavy
+                    )
+
+                    Text(
+                        keluhan.isi,
+                        color = Color.DarkGray
+                    )
+
+                    if (!keluhan.tanggapan.isNullOrBlank()) {
+                        HorizontalDivider(color = Color(0xFFE2E8F0))
+
+                        Text(
+                            "Tanggapan Pemilik",
+                            fontWeight = FontWeight.Bold,
+                            color = Green
+                        )
+
+                        Text(
+                            keluhan.tanggapan.orEmpty(),
+                            color = Color.DarkGray
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { selectedDetail = null }
+                ) {
+                    Text("Tutup", color = RoyalBlue)
+                }
+            },
+            shape = RoundedCornerShape(20.dp)
+        )
+    }
+
+    // DIALOG TAMBAH DAN EDIT
+    if (showFormDialog) {
+        KeluhanFormDialog(
+            keluhan = selectedEdit,
+            onDismiss = {
+                showFormDialog = false
+                selectedEdit = null
+            },
+            onSubmit = { judul, isi ->
+                if (selectedEdit == null) {
+                    viewModel.createKeluhan(judul, isi)
+                } else {
+                    viewModel.updateKeluhan(
+                        selectedEdit!!.id,
+                        judul,
+                        isi
+                    )
+                }
+
+                showFormDialog = false
+                selectedEdit = null
+            }
+        )
+    }
+
+    // DIALOG TANGGAPAN PEMILIK
+    selectedTanggapan?.let { keluhan ->
+        TanggapanKeluhanDialog(
+            keluhan = keluhan,
+            onDismiss = { selectedTanggapan = null },
+            onSubmit = { tanggapan, status ->
+                viewModel.tanggapiKeluhan(
+                    keluhan.id,
+                    tanggapan,
+                    status
+                )
+                selectedTanggapan = null
+            }
+        )
+    }
+
+    // DIALOG HAPUS
+    selectedDelete?.let { keluhan ->
+        AlertDialog(
+            onDismissRequest = { selectedDelete = null },
+            title = {
+                Text("Hapus Keluhan", fontWeight = FontWeight.Bold)
+            },
+            text = {
                 Text(
-                    text = "Apakah kamu yakin ingin menghapus keluhan \"${target.judul}\"? Data yang dihapus tidak dapat dikembalikan.",
-                    color = TextMuted
+                    "Apakah kamu yakin ingin menghapus keluhan \"${keluhan.judul}\"?"
                 )
             },
             confirmButton = {
-                Button(
+                TextButton(
                     onClick = {
-                        viewModel.deleteKeluhan(target.id)
-                        deleting = null
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = DangerRed
-                    ),
-                    shape = RoundedCornerShape(10.dp)
+                        viewModel.deleteKeluhan(keluhan.id)
+                        selectedDelete = null
+                    }
                 ) {
-                    Text("Hapus")
+                    Text("Hapus", color = DangerRed)
                 }
             },
             dismissButton = {
                 TextButton(
-                    onClick = {
-                        deleting = null
-                    }
+                    onClick = { selectedDelete = null }
                 ) {
-                    Text(
-                        text = "Batal",
-                        color = TextMuted
-                    )
+                    Text("Batal", color = DeepNavy)
                 }
             }
         )
     }
 }
 
+// ANIMASI ITEM SEPERTI KAMARSCREEN
 @Composable
-private fun SummaryCard(
-    title: String,
-    value: String,
-    modifier: Modifier = Modifier
+private fun KeluhanAnimatedItem(
+    content: @Composable () -> Unit
 ) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = Color.White.copy(alpha = 0.12f)
+    var visible by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        visible = true
+    }
+
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(
+            450,
+            easing = FastOutSlowInEasing
+        ),
+        label = "keluhanAlpha"
+    )
+
+    val translationY by animateFloatAsState(
+        targetValue = if (visible) 0f else 35f,
+        animationSpec = tween(
+            450,
+            easing = FastOutSlowInEasing
+        ),
+        label = "keluhanTranslation"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                this.alpha = alpha
+                this.translationY = translationY
+            }
+    ) {
+        content()
+    }
+}
+
+// RINGKASAN
+@Composable
+private fun SummaryKeluhanCard(
+    modifier: Modifier = Modifier,
+    title: String,
+    count: Int,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    color: Color
+) {
+    Card(
+        modifier = modifier.height(108.dp),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        ),
+        elevation = CardDefaults.cardElevation(3.dp)
     ) {
         Column(
-            modifier = Modifier.padding(
-                horizontal = 12.dp,
-                vertical = 12.dp
-            )
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(11.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = title,
-                fontSize = 11.sp,
-                color = Color.White.copy(alpha = 0.78f)
+            Icon(
+                icon,
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(21.dp)
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
-
             Text(
-                text = value,
+                count.toString(),
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = DeepNavy
+            )
+
+            Text(
+                title,
+                fontSize = 11.sp,
+                color = Color.Gray,
+                maxLines = 1
             )
         }
     }
 }
 
+// KARTU KELUHAN MENGIKUTI KAMARCARD
 @Composable
 private fun KeluhanCard(
     keluhan: KeluhanResponse,
-    role: String,
+    isPemilik: Boolean,
+    onDetail: () -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit,
-    onTanggapi: () -> Unit
+    onTanggapi: () -> Unit,
+    onDelete: () -> Unit
 ) {
-    val isPemilik = role.trim().equals("Pemilik", ignoreCase = true)
+    var revealed by remember(keluhan.id) {
+        mutableStateOf(false)
+    }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .animateContentSize(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = CardWhite
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
+    val isBaru = keluhan.status.equals("Baru", ignoreCase = true)
+    val canEdit = !isPemilik && isBaru
+
+    val statusColor = when (keluhan.status.lowercase()) {
+        "baru" -> RoyalGold
+        "diproses" -> RoyalBlue
+        "selesai" -> Green
+        else -> Color.Gray
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pointerInput(keluhan.id) {
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { _, dragAmount ->
+                            if (dragAmount < -8f) {
+                                revealed = true
+                            } else if (dragAmount > 8f) {
+                                revealed = false
+                            }
+                        }
+                    )
+                }
+                .clickable {
+                    if (revealed) {
+                        revealed = false
+                    } else {
+                        onDetail()
+                    }
+                },
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = Color.White
+            ),
+            elevation = CardDefaults.cardElevation(
+                defaultElevation = 3.dp
+            )
         ) {
-            // JUDUL DAN STATUS
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f)
+            Column {
+                // HEADER GRADIENT SEPERTI KAMAR
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(125.dp)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(DeepNavy, RoyalBlue)
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = keluhan.judul,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextDark
+                    Icon(
+                        Icons.Default.ReportProblem,
+                        contentDescription = "Keluhan",
+                        tint = Color.White,
+                        modifier = Modifier.size(56.dp)
                     )
 
-                    Spacer(modifier = Modifier.height(5.dp))
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(12.dp),
+                        color = statusColor.copy(alpha = 0.22f),
+                        shape = RoundedCornerShape(30.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            modifier = Modifier.size(15.dp),
-                            tint = TextMuted
-                        )
-
-                        Spacer(modifier = Modifier.width(5.dp))
-
                         Text(
-                            text = keluhan.namaPenghuni,
-                            fontSize = 12.sp,
-                            color = TextMuted
+                            keluhan.status,
+                            modifier = Modifier.padding(
+                                horizontal = 12.dp,
+                                vertical = 6.dp
+                            ),
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelMedium
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    Text(
+                        keluhan.judul,
+                        color = DeepNavy,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
 
-                StatusChip(status = keluhan.status)
-            }
+                    Text(
+                        keluhan.createdAt,
+                        color = Color.Gray,
+                        style = MaterialTheme.typography.bodySmall
+                    )
 
-            Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        keluhan.isi,
+                        color = Color.DarkGray,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
 
-            HorizontalDivider(
-                color = BorderColor,
-                thickness = 1.dp
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = "Isi Keluhan",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = TextMuted
-            )
-
-            Spacer(modifier = Modifier.height(5.dp))
-
-            Text(
-                text = keluhan.isi,
-                fontSize = 13.sp,
-                color = TextDark,
-                lineHeight = 20.sp
-            )
-
-            // TANGGAPAN SEBELUMNYA
-            AnimatedVisibility(
-                visible = !keluhan.tanggapan.isNullOrBlank(),
-                enter = fadeIn(),
-                exit = fadeOut()
-            ) {
-                Column {
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFFEFF6FF)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp)
+                    if (!keluhan.tanggapan.isNullOrBlank()) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 5.dp),
+                            color = Green.copy(alpha = 0.08f),
+                            shape = RoundedCornerShape(12.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier.padding(11.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Chat,
-                                    contentDescription = null,
-                                    tint = RoyalBlue,
-                                    modifier = Modifier.size(16.dp)
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Default.ChatBubbleOutline,
+                                        contentDescription = null,
+                                        tint = Green,
+                                        modifier = Modifier.size(17.dp)
+                                    )
 
-                                Spacer(modifier = Modifier.width(6.dp))
+                                    Spacer(Modifier.width(6.dp))
+
+                                    Text(
+                                        "Tanggapan Pemilik",
+                                        color = Green,
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
 
                                 Text(
-                                    text = "Tanggapan Pemilik",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = RoyalBlue
+                                    keluhan.tanggapan.orEmpty(),
+                                    color = Color.DarkGray,
+                                    style = MaterialTheme.typography.bodySmall
                                 )
                             }
-
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            Text(
-                                text = keluhan.tanggapan.orEmpty(),
-                                fontSize = 13.sp,
-                                color = TextDark,
-                                lineHeight = 19.sp
-                            )
                         }
                     }
-                }
-            }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // AKSI
-            HorizontalDivider(
-                color = BorderColor,
-                thickness = 1.dp
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (isPemilik) {
-                    Button(
-                        onClick = onTanggapi,
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Navy
-                        ),
-                        contentPadding = PaddingValues(
-                            horizontal = 10.dp,
-                            vertical = 10.dp
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Send,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-
-                        Spacer(modifier = Modifier.width(6.dp))
-
-                        Text(
-                            text = if (keluhan.status == "Selesai") {
-                                "Lihat / Edit Tanggapan"
+                    Text(
+                        if (revealed) {
+                            "Geser kembali atau pilih tindakan"
+                        } else {
+                            if (isPemilik) {
+                                "Geser ke kiri untuk tindakan"
                             } else {
-                                "Tanggapi"
-                            },
-                            fontSize = 12.sp
-                        )
-                    }
-
-                    OutlinedButton(
-                        onClick = onDelete,
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = DangerRed
-                        ),
-                        contentPadding = PaddingValues(
-                            horizontal = 12.dp,
-                            vertical = 10.dp
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = "Hapus",
-                            modifier = Modifier.size(17.dp)
-                        )
-                    }
-                } else {
-                    if (keluhan.status.equals("Baru", ignoreCase = true)) {
-                        TextButton(onClick = onEdit) {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = null
-                            )
-
-                            Spacer(modifier = Modifier.width(4.dp))
-
-                            Text("Edit")
-                        }
-                    }
-
-                    TextButton(
-                        onClick = onDelete,
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = DangerRed
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = null
-                        )
-
-                        Spacer(modifier = Modifier.width(4.dp))
-
-                        Text("Hapus")
-                    }
+                                "Ketuk untuk melihat detail keluhan"
+                            }
+                        },
+                        color = Color.Gray,
+                        style = MaterialTheme.typography.labelSmall
+                    )
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun StatusChip(status: String) {
-    val (backgroundColor, textColor) = when (status.lowercase()) {
-        "baru" -> Color(0xFFFFE4E6) to Color(0xFFBE123C)
-        "diproses" -> Color(0xFFFFF7ED) to WarningOrange
-        "selesai" -> Color(0xFFDCFCE7) to SuccessGreen
-        else -> Color(0xFFEFF6FF) to RoyalBlue
-    }
-
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = backgroundColor
-    ) {
-        Text(
-            text = status,
-            modifier = Modifier.padding(
-                horizontal = 11.dp,
-                vertical = 6.dp
-            ),
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            color = textColor
-        )
-    }
-}
-
-@Composable
-private fun EmptyKeluhanState(
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Surface(
-            shape = CircleShape,
-            color = Color(0xFFEAF1FC),
-            modifier = Modifier.size(86.dp)
+        // ACTION ROW MUNCUL DI BAWAH KARTU
+        AnimatedVisibility(
+            visible = revealed && (isPemilik || !isPemilik),
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
         ) {
-            Box(
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Chat,
-                    contentDescription = null,
-                    tint = RoyalBlue,
-                    modifier = Modifier.size(38.dp)
+                KeluhanActionButton(
+                    text = "Detail",
+                    color = RoyalBlue,
+                    icon = Icons.Default.Visibility,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        revealed = false
+                        onDetail()
+                    }
+                )
+
+                if (isPemilik) {
+                    KeluhanActionButton(
+                        text = "Tanggapi",
+                        color = Green,
+                        icon = Icons.Default.ChatBubbleOutline,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            revealed = false
+                            onTanggapi()
+                        }
+                    )
+                } else if (canEdit) {
+                    KeluhanActionButton(
+                        text = "Edit",
+                        color = RoyalGold,
+                        icon = Icons.Default.Edit,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            revealed = false
+                            onEdit()
+                        }
+                    )
+                }
+
+                KeluhanActionButton(
+                    text = "Hapus",
+                    color = DangerRed,
+                    icon = Icons.Default.Delete,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        revealed = false
+                        onDelete()
+                    }
                 )
             }
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = "Belum Ada Keluhan",
-            fontSize = 17.sp,
-            fontWeight = FontWeight.Bold,
-            color = TextDark
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Text(
-            text = "Keluhan dari penghuni akan muncul di halaman ini.",
-            fontSize = 12.sp,
-            color = TextMuted
-        )
     }
 }
 
 @Composable
-private fun KeluhanFormDialog(
-    initial: KeluhanResponse?,
-    onDismiss: () -> Unit,
-    onSubmit: (judul: String, isi: String) -> Unit
+private fun KeluhanActionButton(
+    text: String,
+    color: Color,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
 ) {
-    var judul by remember(initial?.id) {
-        mutableStateOf(initial?.judul ?: "")
+    Surface(
+        modifier = modifier.clickable(onClick = onClick),
+        color = color.copy(alpha = 0.12f),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                icon,
+                contentDescription = text,
+                tint = color
+            )
+
+            Text(
+                text,
+                color = color,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.labelSmall
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatusKeluhanChip(status: String) {
+    val color = when (status.lowercase()) {
+        "baru" -> RoyalGold
+        "diproses" -> RoyalBlue
+        "selesai" -> Green
+        else -> Color.Gray
     }
 
-    var isi by remember(initial?.id) {
-        mutableStateOf(initial?.isi ?: "")
+    Surface(
+        color = color.copy(alpha = 0.12f),
+        shape = RoundedCornerShape(8.dp)
+    ) {
+        Text(
+            status,
+            modifier = Modifier.padding(
+                horizontal = 9.dp,
+                vertical = 5.dp
+            ),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = color
+        )
+    }
+}
+
+// EMPTY STATE
+@Composable
+private fun EmptyKeluhanState(
+    isPemilik: Boolean,
+    isSearching: Boolean
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 35.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(110.dp)
+                .clip(CircleShape)
+                .background(RoyalBlue.copy(alpha = 0.1f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                if (isSearching) {
+                    Icons.Default.SearchOff
+                } else {
+                    Icons.Default.ReportProblem
+                },
+                contentDescription = null,
+                tint = RoyalBlue,
+                modifier = Modifier.size(55.dp)
+            )
+        }
+
+        Spacer(Modifier.height(18.dp))
+
+        Text(
+            if (isSearching) {
+                "Keluhan Tidak Ditemukan"
+            } else {
+                "Belum Ada Keluhan"
+            },
+            color = DeepNavy,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(Modifier.height(8.dp))
+
+        Text(
+            when {
+                isSearching ->
+                    "Coba gunakan kata kunci atau filter lain."
+
+                isPemilik ->
+                    "Keluhan dari penghuni akan muncul di halaman ini."
+
+                else ->
+                    "Belum ada keluhan. Tekan tombol tambah untuk membuat keluhan."
+            },
+            color = Color.Gray,
+            style = MaterialTheme.typography.bodyMedium
+        )
+    }
+}
+
+// SKELETON MENGIKUTI KAMARSCREEN
+@Composable
+private fun KeluhanSkeletonCard() {
+    val transition =
+        androidx.compose.animation.core.rememberInfiniteTransition(
+            label = "keluhanShimmer"
+        )
+
+    val shimmer by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec =
+            androidx.compose.animation.core.infiniteRepeatable(
+                animation = tween(1100)
+            ),
+        label = "keluhanShimmerValue"
+    )
+
+    val shimmerBrush = Brush.linearGradient(
+        colors = listOf(
+            Color(0xFFE8ECF2),
+            Color(0xFFF7F8FA),
+            Color(0xFFE8ECF2)
+        ),
+        start = Offset(shimmer * 700f, 0f),
+        end = Offset(shimmer * 1000f, 0f)
+    )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        )
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(125.dp)
+                    .background(shimmerBrush)
+            )
+
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.65f)
+                        .height(20.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(shimmerBrush)
+                )
+
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.35f)
+                        .height(13.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(shimmerBrush)
+                )
+
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(13.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(shimmerBrush)
+                )
+
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.75f)
+                        .height(13.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(shimmerBrush)
+                )
+            }
+        }
+    }
+}
+
+// PESAN ERROR DAN SUKSES
+@Composable
+private fun KeluhanMessage(
+    message: String,
+    isError: Boolean,
+    onClose: () -> Unit
+) {
+    val color = if (isError) DangerRed else Green
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = color.copy(alpha = 0.09f),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                if (isError) {
+                    Icons.Default.ErrorOutline
+                } else {
+                    Icons.Default.CheckCircleOutline
+                },
+                contentDescription = null,
+                tint = color
+            )
+
+            Spacer(Modifier.width(9.dp))
+
+            Text(
+                message,
+                modifier = Modifier.weight(1f),
+                fontSize = 12.sp,
+                color = DeepNavy
+            )
+
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier.size(28.dp)
+            ) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = "Tutup",
+                    tint = Color.Gray,
+                    modifier = Modifier.size(17.dp)
+                )
+            }
+        }
+    }
+}
+
+// FORM TAMBAH / EDIT
+@Composable
+private fun KeluhanFormDialog(
+    keluhan: KeluhanResponse?,
+    onDismiss: () -> Unit,
+    onSubmit: (String, String) -> Unit
+) {
+    var judul by remember(keluhan) {
+        mutableStateOf(keluhan?.judul.orEmpty())
+    }
+
+    var isi by remember(keluhan) {
+        mutableStateOf(keluhan?.isi.orEmpty())
     }
 
     var error by remember {
@@ -841,17 +1173,30 @@ private fun KeluhanFormDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(22.dp),
-        containerColor = Color.White,
+        shape = RoundedCornerShape(26.dp),
+        containerColor = BackgroundColor,
         title = {
-            Text(
-                text = if (initial == null) "Buat Keluhan" else "Edit Keluhan",
-                fontWeight = FontWeight.Bold,
-                color = Navy
-            )
+            Column(
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    if (keluhan == null) "Buat Keluhan" else "Edit Keluhan",
+                    color = DeepNavy,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.headlineSmall
+                )
+
+                Text(
+                    "Lengkapi informasi keluhan.",
+                    color = Color.Gray,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         },
         text = {
-            Column {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 OutlinedTextField(
                     value = judul,
                     onValueChange = {
@@ -860,14 +1205,14 @@ private fun KeluhanFormDialog(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Judul Keluhan") },
+                    placeholder = { Text("Masukkan judul keluhan") },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = keluhanFieldColors(),
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences
                     )
                 )
-
-                Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedTextField(
                     value = isi,
@@ -876,19 +1221,20 @@ private fun KeluhanFormDialog(
                         error = null
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Isi Keluhan") },
+                    label = { Text("Deskripsi Keluhan") },
+                    placeholder = { Text("Jelaskan keluhan kamu...") },
                     minLines = 4,
-                    shape = RoundedCornerShape(12.dp),
+                    maxLines = 5,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = keluhanFieldColors(),
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences
                     )
                 )
 
-                error?.let {
-                    Spacer(modifier = Modifier.height(8.dp))
-
+                if (error != null) {
                     Text(
-                        text = it,
+                        error.orEmpty(),
                         color = DangerRed,
                         fontSize = 12.sp
                     )
@@ -899,56 +1245,48 @@ private fun KeluhanFormDialog(
             Button(
                 onClick = {
                     when {
-                        judul.isBlank() -> {
+                        judul.isBlank() ->
                             error = "Judul keluhan wajib diisi."
-                        }
 
-                        isi.isBlank() -> {
-                            error = "Isi keluhan wajib diisi."
-                        }
+                        isi.isBlank() ->
+                            error = "Deskripsi keluhan wajib diisi."
 
-                        else -> {
+                        else ->
                             onSubmit(judul.trim(), isi.trim())
-                        }
                     }
                 },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Navy
+                    containerColor = RoyalBlue
                 ),
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(12.dp)
             ) {
-                Text(if (initial == null) "Kirim Keluhan" else "Simpan")
+                Text(
+                    if (keluhan == null) "Kirim" else "Simpan",
+                    fontWeight = FontWeight.Bold
+                )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(
-                    text = "Batal",
-                    color = TextMuted
-                )
+                Text("Batal", color = DeepNavy)
             }
         }
     )
 }
 
+// FORM TANGGAPAN
 @Composable
-private fun TanggapanDialog(
+private fun TanggapanKeluhanDialog(
     keluhan: KeluhanResponse,
     onDismiss: () -> Unit,
-    onSubmit: (tanggapan: String, status: String) -> Unit
+    onSubmit: (String, String) -> Unit
 ) {
     var tanggapan by remember(keluhan.id) {
-        mutableStateOf(keluhan.tanggapan ?: "")
+        mutableStateOf(keluhan.tanggapan.orEmpty())
     }
 
     var status by remember(keluhan.id) {
-        mutableStateOf(
-            if (keluhan.status == "Baru") {
-                "Diproses"
-            } else {
-                keluhan.status
-            }
-        )
+        mutableStateOf(keluhan.status)
     }
 
     var error by remember {
@@ -957,32 +1295,73 @@ private fun TanggapanDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(22.dp),
-        containerColor = Color.White,
+        shape = RoundedCornerShape(26.dp),
+        containerColor = BackgroundColor,
         title = {
             Text(
-                text = "Tanggapi Keluhan",
-                fontWeight = FontWeight.Bold,
-                color = Navy
+                "Tanggapi Keluhan",
+                color = DeepNavy,
+                fontWeight = FontWeight.Bold
             )
         },
         text = {
-            Column {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 500.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
-                    text = keluhan.judul,
-                    fontWeight = FontWeight.Bold,
-                    color = TextDark
+                    keluhan.judul,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DeepNavy
                 )
 
-                Spacer(modifier = Modifier.height(6.dp))
-
                 Text(
-                    text = keluhan.isi,
+                    keluhan.isi,
                     fontSize = 12.sp,
-                    color = TextMuted
+                    color = Color.Gray
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                HorizontalDivider(color = Color(0xFFE2E8F0))
+
+                Text(
+                    "Status Keluhan",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DeepNavy
+                )
+
+                listOf("Baru", "Diproses", "Selesai").forEach { pilihan ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                status = pilihan
+                                error = null
+                            }
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = status.equals(pilihan, true),
+                            onClick = {
+                                status = pilihan
+                                error = null
+                            },
+                            colors = RadioButtonDefaults.colors(
+                                selectedColor = RoyalBlue
+                            )
+                        )
+
+                        Text(
+                            pilihan,
+                            fontSize = 13.sp,
+                            color = DeepNavy
+                        )
+                    }
+                }
 
                 OutlinedTextField(
                     value = tanggapan,
@@ -991,52 +1370,22 @@ private fun TanggapanDialog(
                         error = null
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    label = {
-                        Text("Tulis Tanggapan")
+                    label = { Text("Tanggapan") },
+                    placeholder = {
+                        Text("Tulis tanggapan untuk penghuni...")
                     },
                     minLines = 3,
-                    shape = RoundedCornerShape(12.dp),
+                    maxLines = 5,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = keluhanFieldColors(),
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences
                     )
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
-
-                Text(
-                    text = "Status Keluhan",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp,
-                    color = TextDark
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    listOf("Diproses", "Selesai").forEach { item ->
-                        FilterChip(
-                            selected = status == item,
-                            onClick = {
-                                status = item
-                            },
-                            label = {
-                                Text(item)
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = Navy,
-                                selectedLabelColor = Color.White
-                            )
-                        )
-                    }
-                }
-
-                error?.let {
-                    Spacer(modifier = Modifier.height(8.dp))
-
+                if (error != null) {
                     Text(
-                        text = it,
+                        error.orEmpty(),
                         color = DangerRed,
                         fontSize = 12.sp
                     )
@@ -1046,27 +1395,42 @@ private fun TanggapanDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    if (tanggapan.isBlank()) {
-                        error = "Tanggapan wajib diisi."
+                    val isiTanggapan = tanggapan.trim()
+
+                    if (
+                        isiTanggapan.isBlank() &&
+                        status.equals(keluhan.status, true)
+                    ) {
+                        error = "Tulis tanggapan atau ubah status."
                     } else {
-                        onSubmit(tanggapan.trim(), status)
+                        onSubmit(isiTanggapan, status)
                     }
                 },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Navy
+                    containerColor = RoyalBlue
                 ),
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Simpan Tanggapan")
+                Text("Simpan")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(
-                    text = "Batal",
-                    color = TextMuted
-                )
+                Text("Batal", color = DeepNavy)
             }
         }
     )
 }
+
+@Composable
+private fun keluhanFieldColors() =
+    OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = RoyalBlue,
+        unfocusedBorderColor = Color(0xFFD8E0EC),
+        focusedLabelColor = RoyalBlue,
+        cursorColor = RoyalBlue,
+        focusedTextColor = DeepNavy,
+        unfocusedTextColor = DeepNavy,
+        focusedContainerColor = Color.White,
+        unfocusedContainerColor = Color.White
+    )
