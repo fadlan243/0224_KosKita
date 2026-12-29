@@ -4,8 +4,8 @@ import com.example.koskita.data.remote.dto.*
 import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.*
-import com.example.koskita.data.remote.dto.FasilitasRequest
-import com.example.koskita.data.remote.dto.FasilitasResponse
+import com.example.koskita.data.remote.dto.RefreshTokenRequest
+import kotlinx.serialization.json.JsonElement
 
 interface ApiService {
     // ===== AUTH =====
@@ -14,6 +14,11 @@ interface ApiService {
 
     @POST("api/auth/register")
     suspend fun register(@Body request: RegisterRequest): Response<AuthResponse>
+
+    @POST("api/auth/refresh")
+    suspend fun refreshToken(
+        @Body request: RefreshTokenRequest
+    ): Response<AuthResponse>
 
     // ===== KAMAR =====
     @GET("api/kamar")
@@ -30,6 +35,13 @@ interface ApiService {
 
     @DELETE("api/kamar/{id}")
     suspend fun deleteKamar(@Path("id") id: Int): Response<Unit>
+
+    @Multipart
+    @POST("api/kamar/{id}/foto")
+    suspend fun uploadFotoKamar(
+        @Path("id") id: Int,
+        @Part file: MultipartBody.Part
+    ): Response<JsonElement>
 
     // ===== PENGHUNI =====
     @GET("api/penghuni")
@@ -83,6 +95,11 @@ interface ApiService {
     @PATCH("api/pembayaran/{id}/verify")
     suspend fun verifyPembayaran(@Path("id") id: Int, @Body request: VerifyRequest): Response<Unit>
 
+    @POST("api/pembayaran")
+    suspend fun createPembayaran(
+        @Body request: CreatePembayaranRequest
+    ): Response<Unit>
+
     // ===== KELUHAN =====
     @GET("api/keluhan")
     suspend fun getKeluhan(
@@ -129,11 +146,4 @@ interface ApiService {
         @Query("belumMenempati") belumMenempati: Boolean? = null
     ): Response<List<UserResponse>>
 
-    @GET("api/fasilitas")
-    suspend fun getFasilitas(): Response<List<FasilitasResponse>>
-
-    @POST("api/fasilitas")
-    suspend fun createFasilitas(
-        @Body request: FasilitasRequest
-    ): Response<FasilitasResponse>
 }
