@@ -9,6 +9,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
@@ -50,9 +52,7 @@ import kotlinx.coroutines.delay
 
 private val DeepNavy = Color(0xFF0D2C54)
 private val RoyalBlue = Color(0xFF2563EB)
-private val Green = Color(0xFF10B981)
 private val BackgroundColor = Color(0xFFF4F7FC)
-private val DangerRed = Color(0xFFDC2626)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,23 +65,91 @@ fun KamarScreen(
     val scope = rememberCoroutineScope()
 
     var showFormScreen by remember { mutableStateOf(false) }
+    var awaitingCreateResult by remember { mutableStateOf(false) }
     var showInitialSkeleton by remember { mutableStateOf(true) }
     var searchQuery by remember { mutableStateOf("") }
     var selectedStatus by remember { mutableStateOf("Semua") }
 
     val isPemilik = state.userRole.equals("Pemilik", ignoreCase = true)
 
-    // Jika sedang membuka halaman penuh Tambah Kamar
+    LaunchedEffect(Unit) {
+        delay(600)
+        showInitialSkeleton = false
+    }
+
+    LaunchedEffect(state.actionSuccess, awaitingCreateResult) {
+        if (awaitingCreateResult && state.actionSuccess != null) {
+            val msg = state.actionSuccess ?: "Kamar ditambahkan"
+            awaitingCreateResult = false
+            showFormScreen = false
+            viewModel.loadKamar()
+            scope.showKosKitaSnackbar(snackbarHostState, msg)
+        }
+    }
+
+    LaunchedEffect(state.actionError, awaitingCreateResult) {
+        if (state.actionError != null) {
+            awaitingCreateResult = false
+            if (!showFormScreen) {
+                scope.showKosKitaSnackbar(snackbarHostState, state.actionError!!)
+            }
+        }
+    }
+
+    // Halaman penuh Tambah Kamar (tetap terbuka jika gagal / duplikat)
     if (showFormScreen) {
         KamarFormScreen(
             initial = null,
-            onBack = { showFormScreen = false },
-            onSubmit = { request, foto ->
-                viewModel.createKamarWithFoto(request, foto)
-                scope.showKosKitaSnackbar(snackbarHostState, "Kamar ditambahkan")
+            onBack = {
+                awaitingCreateResult = false
+                viewModel.clearActionError()
                 showFormScreen = false
+            },
+            onSubmit = { request, foto ->
+                viewModel.clearActionError()
+                awaitingCreateResult = true
+                viewModel.createKamarWithFoto(request, foto)
             }
         )
+
+        // TAMBAHAN: Peringatan nomor kamar duplikat / gagal simpan saat form masih terbuka
+        if (state.actionError != null) {
+            AlertDialog(
+                onDismissRequest = { viewModel.clearActionError() },
+                shape = RoundedCornerShape(22.dp),
+                containerColor = Color.White,
+                icon = {
+                    Icon(
+                        imageVector = Icons.Rounded.WarningAmber,
+                        contentDescription = null,
+                        tint = Color(0xFFDC2626),
+                        modifier = Modifier.size(32.dp)
+                    )
+                },
+                title = {
+                    Text(
+                        text = "Peringatan",
+                        fontWeight = FontWeight.Bold,
+                        color = DeepNavy
+                    )
+                },
+                text = {
+                    Text(
+                        text = state.actionError ?: "Nomor kamar sudah terdaftar atau terjadi kesalahan.",
+                        color = Color.DarkGray
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = { viewModel.clearActionError() },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue)
+                    ) {
+                        Text("Mengerti", color = Color.White)
+                    }
+                }
+            )
+        }
         return
     }
 
@@ -103,17 +171,6 @@ fun KamarScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        delay(600)
-        showInitialSkeleton = false
-    }
-
-    LaunchedEffect(state.actionError) {
-        state.actionError?.let {
-            scope.showKosKitaSnackbar(snackbarHostState, it)
-        }
-    }
-
     Scaffold(
         containerColor = BackgroundColor,
         contentWindowInsets = WindowInsets(0.dp),
@@ -128,7 +185,11 @@ fun KamarScreen(
                     label = "fabScale"
                 )
                 FloatingActionButton(
-                    onClick = { showFormScreen = true },
+                    onClick = {
+                        viewModel.clearActionError()
+                        awaitingCreateResult = false
+                        showFormScreen = true
+                    },
                     interactionSource = fabInteraction,
                     shape = CircleShape,
                     modifier = Modifier
@@ -170,19 +231,9 @@ fun KamarScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Icon(
-                            Icons.Default.Home,
-                            contentDescription = null,
-                            tint = Color.Gray,
-                            modifier = Modifier.size(56.dp)
-                        )
+                        Icon(Icons.Default.Home, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(56.dp))
                         Spacer(Modifier.height(12.dp))
-                        Text(
-                            "Gagal memuat data kamar",
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = DeepNavy
-                        )
+                        Text("Gagal memuat data kamar", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, color = DeepNavy)
                         Text(state.error ?: "Terjadi kesalahan.", color = Color.Gray)
                         Spacer(Modifier.height(16.dp))
                         Button(
@@ -199,7 +250,11 @@ fun KamarScreen(
                 state.data.isEmpty() && !state.isLoading -> {
                     EmptyKamarState(
                         isPemilik = isPemilik,
-                        onAddClick = { showFormScreen = true }
+                        onAddClick = {
+                            viewModel.clearActionError()
+                            awaitingCreateResult = false
+                            showFormScreen = true
+                        }
                     )
                 }
 
@@ -211,12 +266,7 @@ fun KamarScreen(
                     ) {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = 8.dp,
-                                bottom = 100.dp
-                            ),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 100.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             item {
@@ -226,9 +276,7 @@ fun KamarScreen(
                                         onValueChange = { searchQuery = it },
                                         modifier = Modifier.fillMaxWidth(),
                                         placeholder = { Text("Cari nomor, tipe, atau status...") },
-                                        leadingIcon = {
-                                            Icon(Icons.Default.Search, contentDescription = "Cari", tint = Color(0xFF475569))
-                                        },
+                                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Cari", tint = Color(0xFF475569)) },
                                         trailingIcon = {
                                             if (searchQuery.isNotEmpty()) {
                                                 IconButton(onClick = { searchQuery = "" }) {
@@ -249,25 +297,16 @@ fun KamarScreen(
                                         )
                                     )
 
-                                    // Chip Filter Status
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .horizontalScroll(rememberScrollState()),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        StatusFilterChip("Semua", totalCount, selectedStatus == "Semua") {
-                                            selectedStatus = "Semua"
-                                        }
-                                        StatusFilterChip("Kosong", kosongCount, selectedStatus == "Kosong") {
-                                            selectedStatus = "Kosong"
-                                        }
-                                        StatusFilterChip("Terisi", terisiCount, selectedStatus == "Terisi") {
-                                            selectedStatus = "Terisi"
-                                        }
-                                        StatusFilterChip("Nonaktif", nonaktifCount, selectedStatus == "Nonaktif") {
-                                            selectedStatus = "Nonaktif"
-                                        }
+                                        StatusFilterChip("Semua", totalCount, selectedStatus == "Semua") { selectedStatus = "Semua" }
+                                        StatusFilterChip("Kosong", kosongCount, selectedStatus == "Kosong") { selectedStatus = "Kosong" }
+                                        StatusFilterChip("Terisi", terisiCount, selectedStatus == "Terisi") { selectedStatus = "Terisi" }
+                                        StatusFilterChip("Nonaktif", nonaktifCount, selectedStatus == "Nonaktif") { selectedStatus = "Nonaktif" }
                                     }
                                 }
                             }
@@ -303,7 +342,7 @@ fun KamarScreen(
         }
     }
 
-    if (state.actionError != null) {
+    if (!showFormScreen && state.actionError != null) {
         AlertDialog(
             onDismissRequest = { viewModel.clearActionError() },
             shape = RoundedCornerShape(22.dp),
@@ -322,19 +361,14 @@ fun KamarScreen(
 }
 
 @Composable
-private fun StatusFilterChip(
-    label: String,
-    count: Int,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
+private fun StatusFilterChip(label: String, count: Int, selected: Boolean, onClick: () -> Unit) {
     Surface(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(999.dp),
         color = if (selected) RoyalBlue else Color.White,
-        border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD8E0EC))
+        border = if (selected) null else BorderStroke(1.dp, Color(0xFFD8E0EC))
     ) {
         Text(
             text = "$label ($count)",
@@ -350,18 +384,8 @@ private fun StatusFilterChip(
 private fun KamarAnimatedItem(content: @Composable () -> Unit) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
-
-    val alpha by animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(260, easing = FastOutSlowInEasing),
-        label = "kamarAlpha"
-    )
-    val translationY by animateFloatAsState(
-        targetValue = if (visible) 0f else 24f,
-        animationSpec = tween(260, easing = FastOutSlowInEasing),
-        label = "kamarTranslation"
-    )
-
+    val alpha by animateFloatAsState(if (visible) 1f else 0f, tween(260, easing = FastOutSlowInEasing), label = "kamarAlpha")
+    val translationY by animateFloatAsState(if (visible) 0f else 24f, tween(260, easing = FastOutSlowInEasing), label = "kamarTranslation")
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -373,12 +397,8 @@ private fun KamarAnimatedItem(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun KamarHorizontalCard(
-    kamar: KamarResponse,
-    onDetail: () -> Unit
-) {
+private fun KamarHorizontalCard(kamar: KamarResponse, onDetail: () -> Unit) {
     var revealed by remember(kamar.id) { mutableStateOf(false) }
-
     val (badgeBg, badgeText) = when {
         kamar.status.equals("Kosong", ignoreCase = true) -> Color(0xFFD1FAE5) to Color(0xFF065F46)
         kamar.status.equals("Terisi", ignoreCase = true) -> Color(0xFFDBEAFE) to RoyalBlue
@@ -401,9 +421,7 @@ private fun KamarHorizontalCard(
         Card(
             modifier = Modifier
                 .weight(1f)
-                .clickable {
-                    if (revealed) revealed = false else onDetail()
-                },
+                .clickable { if (revealed) revealed = false else onDetail() },
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -425,35 +443,17 @@ private fun KamarHorizontalCard(
                     KamarFoto(fotoPath = kamar.fotoPath, modifier = Modifier.fillMaxSize())
                 }
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "Kamar ${kamar.nomorKamar}",
-                            color = DeepNavy,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Surface(
-                            color = badgeBg,
-                            shape = RoundedCornerShape(999.dp)
-                        ) {
-                            Text(
-                                text = kamar.status,
-                                color = badgeText,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
+                        Text("Kamar ${kamar.nomorKamar}", color = DeepNavy, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Surface(color = badgeBg, shape = RoundedCornerShape(999.dp)) {
+                            Text(kamar.status, color = badgeText, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
                         }
                     }
-
                     Text(
                         text = if (revealed) "Geser kanan untuk tutup" else "Geser kiri untuk Detail",
                         color = Color(0xFF64748B),
@@ -483,12 +483,7 @@ private fun KamarHorizontalCard(
                 ) {
                     Icon(Icons.Default.Visibility, contentDescription = "Detail", tint = Color.White)
                     Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Detail",
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.labelMedium
-                    )
+                    Text("Detail", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -498,27 +493,14 @@ private fun KamarHorizontalCard(
 @Composable
 private fun KamarSkeletonCard() {
     val transition = rememberInfiniteTransition(label = "shimmer")
-    val shimmer by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(animation = tween(1100)),
-        label = "shimmerValue"
-    )
+    val shimmer by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1100)), label = "shimmerValue")
     val shimmerBrush = Brush.linearGradient(
         colors = listOf(Color(0xFFE8ECF2), Color(0xFFF7F8FA), Color(0xFFE8ECF2)),
         start = Offset(shimmer * 700f, 0f),
         end = Offset(shimmer * 1000f, 0f)
     )
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White)
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(width = 86.dp, height = 68.dp).clip(RoundedCornerShape(12.dp)).background(shimmerBrush))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.fillMaxWidth(0.6f).height(18.dp).clip(RoundedCornerShape(8.dp)).background(shimmerBrush))
@@ -530,15 +512,8 @@ private fun KamarSkeletonCard() {
 
 @Composable
 private fun EmptyKamarState(isPemilik: Boolean, onAddClick: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Box(
-            modifier = Modifier.size(110.dp).clip(CircleShape).background(RoyalBlue.copy(alpha = 0.1f)),
-            contentAlignment = Alignment.Center
-        ) {
+    Column(modifier = Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Box(modifier = Modifier.size(110.dp).clip(CircleShape).background(RoyalBlue.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
             Icon(Icons.Default.Home, contentDescription = null, tint = RoyalBlue, modifier = Modifier.size(58.dp))
         }
         Spacer(Modifier.height(20.dp))
