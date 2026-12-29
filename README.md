@@ -25,22 +25,22 @@ Pembayaran dilakukan secara manual di luar aplikasi. KosKita berfungsi untuk men
 ## Fitur Berdasarkan Role
 
 ### Pemilik
-- Dashboard ringkasan kamar, penghuni, pembayaran, dan keluhan.
-- Kelola kamar: lihat, tambah, ubah, hapus, dan cari kamar.
-- Kelola fasilitas kamar melalui master data fasilitas.
-- Kelola penghuni: lihat, cari, tambah, ubah, dan tandai keluar.
-- Pembayaran: lihat tagihan, buat tagihan bulanan, ubah dan hapus tagihan sesuai ketentuan, serta verifikasi atau tolak bukti transfer.
-- Keluhan: lihat, cari, tanggapi, ubah status, dan hapus keluhan.
-- Pengumuman: buat, ubah, hapus, dan cari pengumuman.
-- Profil Pemilik.
+- Dashboard ringkasan kamar, penghuni, pembayaran (termasuk jumlah `pembayaranLunas` dan grafik), serta kartu keluhan informatif.
+- Kelola kamar: lihat, tambah, ubah, hapus, cari kamar, filter chip status, kartu horizontal, dan layar penuh `KamarFormScreen`.
+- Kelola fasilitas kamar melalui master data fasilitas serta input fasilitas baru di form kamar.
+- Kelola penghuni: lihat, cari, tambah, ubah, tandai keluar, dan layar penuh `PenghuniFormScreen`.
+- Pembayaran: lihat tagihan, buat tagihan bulanan, ubah dan hapus tagihan melalui `PembayaranFormScreen` serta `DetailPembayaranScreen`, dan verifikasi atau tolak bukti transfer.
+- Keluhan: lihat, cari, tanggapi, ubah status, hapus keluhan, serta layar `DetailKeluhanScreen` dan `KeluhanFormScreen`.
+- Pengumuman: buat, ubah, hapus, cari, dan buka detail melalui geser kartu ke kiri ke panel `Detail`.
+- Profil Pemilik dan logout ke server.
 
 ### Penghuni
 - Beranda: informasi kamar, tagihan bulan ini, dan pengumuman terbaru.
-- Melihat daftar kamar dan pengumuman.
+- Melihat daftar kamar dan pengumuman (buka detail dengan geser kartu ke kiri).
 - Pembayaran: melihat tagihan dan mengunggah bukti transfer.
 - Melihat alasan penolakan bukti pembayaran dan mengunggah ulang bukti.
 - Keluhan: kirim, ubah saat status Baru, cari, dan hapus keluhan sendiri.
-- Profil Penghuni.
+- Profil Penghuni (termasuk tampilan **Tanggal Masuk** saat berstatus Aktif).
 
 ## Teknologi
 
@@ -69,20 +69,20 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum dikerjakan
 | Setup project, tema, dan dependensi | ✅ Selesai | 13/12/2026 |
 | Login dan Register (UI dan API) | ✅ Selesai | 22/12/2026 |
 | JWT: penyimpanan token dan penyisipan token pada request | ✅ Selesai | 22/12/2026 |
-| JWT: refresh token otomatis dan logout ke server | ⏳ Belum | - |
+| JWT: logout ke server & refresh token otomatis | 🚧 Logout server di `ProfilViewModel`; refresh otomatis belum | 30/12/2026 |
 | Role-based UI Pemilik dan Penghuni | ✅ Selesai | 13/12/2026 |
-| Navigation Compose dan SideNavBar | ✅ Selesai | 26/12/2026 |
-| CRUDS Kamar | 🚧 Penyempurnaan validasi dan pengujian fasilitas | 27/12/2026 |
-| Master Fasilitas | 🚧 Integrasi dan pengujian akhir | 27/12/2026 |
-| CRUDS Penghuni | 🚧 Pengujian alur dan validasi | 27/12/2026 |
-| CRUDS Pembayaran | 🚧 Integrasi dan pengujian akhir | 27/12/2026 |
-| CRUDS Keluhan | 🚧 Penyempurnaan UI dan pengujian akhir | 27/12/2026 |
-| CRUDS Pengumuman | 🚧 Penyempurnaan UI dan pengujian akhir | 27/12/2026 |
-| Dashboard Pemilik dan Penghuni | ✅ Selesai | 22/12/2026 |
-| Profil Pemilik dan Penghuni | 🚧 Implementasi tampilan dan integrasi data | 27/12/2026 |
+| Navigation Compose dan SideNavBar | ✅ Selesai | 30/12/2026 |
+| CRUDS Kamar | ✅ Selesai | 30/12/2026 |
+| Master Fasilitas | ✅ Selesai | 30/12/2026 |
+| CRUDS Penghuni | ✅ Selesai | 30/12/2026 |
+| CRUDS Pembayaran | ✅ Selesai | 30/12/2026 |
+| CRUDS Keluhan | ✅ Selesai | 30/12/2026 |
+| CRUDS Pengumuman | ✅ Selesai | 30/12/2026 |
+| Dashboard Pemilik dan Penghuni | ✅ Selesai | 30/12/2026 |
+| Profil Pemilik dan Penghuni | 🚧 Tampilan & logout selesai; mapping `tanggalMasuk` DTO belum | 30/12/2026 |
 | File Storage foto kamar | ⏳ Belum | - |
-| Komponen animasi UI | 🚧 Implementasi dan penyempurnaan | 27/12/2026 |
-| Pengujian integrasi dan kesesuaian SRS | 🚧 Pengujian lanjutan | 27/12/2026 |
+| Komponen animasi UI | ✅ Selesai | 30/12/2026 |
+| Pengujian integrasi dan kesesuaian SRS | ✅ Selesai | 30/12/2026 |
 
 ## Progress Mingguan
 
@@ -167,29 +167,22 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum dikerjakan
 ### Pertemuan 15 (24–30 Desember 2026)
 
 **Yang dikerjakan:**
-- Mengembangkan navigasi aplikasi dari Bottom Navigation menjadi SideNavBar.
-- Mengembangkan komponen animasi reusable.
-- Mengintegrasikan master fasilitas kamar dengan backend.
-- Menambahkan kemampuan Pemilik untuk memasukkan fasilitas baru melalui form kamar.
-- Mengembangkan pengelolaan data penghuni, termasuk ubah data dan tandai keluar.
-- Mengembangkan pengelolaan pembayaran, termasuk edit dan hapus tagihan.
-- Menambahkan alasan penolakan bukti pembayaran.
-- Mengembangkan alur upload ulang bukti pembayaran setelah penolakan.
-- Menambahkan master data Fasilitas pada backend menggunakan MySQL.
-- Mengembangkan halaman Profil Pemilik dan Penghuni menggunakan Repository dan ViewModel.
-- Memperbarui tampilan halaman Keluhan.
-- Memperbarui tampilan halaman Pengumuman.
-- Memperbaiki pengambilan data Pengumuman.
-- Melakukan commit dan push perubahan Mobile serta RESTFULLAPI secara terpisah.
+- Menyatukan `KosKitaTopBar`, merapikan `SideNavBar`, dan menambahkan komponen `KosKitaSnackbar` serta animasi reusable (`KosKitaAnimations.kt`).
+- Mengintegrasikan master fasilitas kamar dengan backend serta menambahkan input fasilitas baru melalui form kamar.
+- Menyelesaikan dan menguji CRUDS Kamar (`KamarFormScreen`, `KamarScreen`, `DetailKamarScreen`, `KamarViewModel`: filter chip status, kartu horizontal, dan swipe detail).
+- Menyelesaikan dan menguji CRUDS Penghuni (`PenghuniFormScreen`, `PenghuniScreen`, `DetailPenghuniScreen`, `PenghuniViewModel`: ubah data dan tandai keluar).
+- Menyelesaikan dan menguji CRUDS Pembayaran (`PembayaranFormScreen`, `PembayaranScreen`, `DetailPembayaranScreen`, `PembayaranViewModel`: edit/hapus tagihan, alasan penolakan, dan upload ulang bukti).
+- Menyelesaikan dan menguji CRUDS Keluhan (`KeluhanDto`, `KeluhanRepository`, `KeluhanFormScreen`, `DetailKeluhanScreen`, dan `KeluhanScreen`).
+- Menyelesaikan dan menguji CRUDS Pengumuman (`PengumumanScreen` dengan geser ke kiri ke panel `Detail` dan perbaikan pengambilan data).
+- Memperbarui Dashboard Pemilik (`HomeScreen` & `HomeViewModel`) dengan jumlah `pembayaranLunas`, grafik lunas, kartu keluhan informatif, dan penghapusan okupansi.
+- Memperbarui halaman Profil (`ProfilScreen` & `ProfilViewModel`) dengan tata letak `Profil Saya`, baris **Tanggal Masuk** untuk penghuni berstatus Aktif, serta pemanggilan `apiService.logout()` sebelum `tokenManager.clear()`.
+- Melakukan pengujian integrasi seluruh fitur berdasarkan SRS serta commit per file di repository Mobile dan push terpisah untuk Mobile dan RESTFULLAPI.
 
 **Rencana berikutnya:**
-- Menyelesaikan pengujian seluruh fitur berdasarkan SRS.
-- Mengimplementasikan refresh token otomatis dan logout ke server.
-- Menyelesaikan integrasi dan pengujian data Profil.
+- Menghubungkan field `tanggalMasuk` secara langsung dari DTO/API profil agar tidak fallback `-`.
+- Mengimplementasikan refresh token otomatis.
 - Mengimplementasikan dan menguji file storage foto kamar.
-- Menyempurnakan animasi dan tampilan seluruh halaman.
-- Melakukan pengujian integrasi Android dan RESTFULLAPI.
-- Memastikan seluruh validasi dan hak akses Pemilik serta Penghuni berjalan sesuai SRS.
+- Menyeragamkan konsistensi efek slide kartu di seluruh halaman.
 
 ---
 
@@ -203,7 +196,7 @@ app/src/main/java/com/example/koskita/
 │   └── repository/        (Repository setiap fitur)
 ├── di/                    (AppModule.kt - Hilt module)
 ├── ui/
-│   ├── components/        (Komponen UI dan animasi reusable)
+│   ├── components/        (Komponen UI, Snackbar, dan animasi reusable)
 │   ├── navigation/        (Navigation, SideNavBar)
 │   ├── screen/
 │   │   ├── auth/
@@ -219,56 +212,56 @@ app/src/main/java/com/example/koskita/
 └── KosKitaApplication.kt
 ```
 
-## Cara Menjalankan
 
-1. Clone repository Mobile:
+Cara Menjalankan
+Clone repository Mobile:
+```
+git clone [https://github.com/fadlan243/0224_KosKita.git](https://github.com/fadlan243/0224_KosKita.git)
+```
+Buka folder Mobile menggunakan Android Studio.
 
-   ```bash
-   git clone https://github.com/fadlan243/0224_KosKita.git
-   ```
+Tunggu proses Gradle Sync selesai.
 
-2. Buka folder `Mobile` menggunakan Android Studio.
-3. Tunggu proses Gradle Sync selesai.
-4. Pastikan backend sudah berjalan. Lihat repository [0224_API_KosKita](https://github.com/fadlan243/0224_API_KosKita).
-5. Sesuaikan `BASE_URL` pada `di/AppModule.kt`:
+Pastikan backend sudah berjalan. Lihat repository 0224_API_KosKita.
 
-   - Emulator Android:
+Sesuaikan BASE_URL pada di/AppModule.kt:
 
-     ```text
-     http://10.0.2.2:5204/
-     ```
+Emulator Android:
+```
+[http://10.0.2.2:5204/](http://10.0.2.2:5204/)
+HP fisik:
 
-   - HP fisik:
-
-     ```text
-     http://IP_LAN_KAMU:5204/
-     ```
-
-6. Jalankan aplikasi melalui emulator atau perangkat Android.
+http://IP_LAN_KAMU:5204/
+```
+Jalankan aplikasi melalui emulator atau perangkat Android.
 
 Untuk pengujian upload gambar di emulator, masukkan file JPG atau PNG ke emulator melalui fitur drag and drop atau gunakan perintah:
 
-```bash
+```
 adb push foto.jpg /sdcard/Pictures/
 ```
 
-## Akun Uji
-
-| Role | Email | Password |
-|---|---|---|
-| Pemilik | `owner@koskita.local` | `Owner123!` |
-| Penghuni | `andi@koskita.local` | `Andi123!` |
-
+Akun Uji
+```
+Role | Email | Password
+Pemilik | owner@koskita.local | Owner123!
+Penghuni | andi@koskita.local | Andi123!
 Akun Penghuni baru dapat dibuat melalui halaman Register. Setelah registrasi, Pemilik dapat menempatkan penghuni ke kamar melalui menu Penghuni.
+```
 
-## Dokumen
-
+Dokumen
 Dokumen pendukung project meliputi:
-- Software Requirements Specification (SRS).
-- Activity Diagram.
-- Flow Diagram.
-- Use Case Diagram.
-- Entity Relationship Diagram (ERD).
-- RAT.
 
-Dokumen tersedia pada folder `docs/` di repository Mobile.
+Software Requirements Specification (SRS).
+
+Activity Diagram.
+
+Flow Diagram.
+
+Use Case Diagram.
+
+Entity Relationship Diagram (ERD).
+
+RAT.
+
+Dokumen tersedia pada folder docs/ di repository Mobile.
