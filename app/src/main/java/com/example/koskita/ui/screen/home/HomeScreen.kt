@@ -78,6 +78,7 @@ fun HomeScreen(
     onLogout: () -> Unit,
     onShowAllPengumuman: () -> Unit = {},
     onShowKamar: () -> Unit = {},
+    onShowPembayaran: () -> Unit = onShowKamar,
     onNavigateToKeluhan: () -> Unit = {},
     onNavigateToTambahKamar: () -> Unit = onShowKamar,
     onNavigateToTambahPenghuni: () -> Unit = {},
@@ -316,7 +317,9 @@ fun HomeScreen(
                             if (!isPemilik && state.penghuniDashboard != null) {
                                 PenghuniDashboardSection(
                                     dashboard = state.penghuniDashboard!!,
-                                    onShowKamar = onShowKamar
+                                    onShowKamar = onShowKamar,
+                                    onShowPembayaran = onShowPembayaran,
+                                    onNavigateToKeluhan = onNavigateToKeluhan
                                 )
                             }
 
@@ -363,12 +366,28 @@ private fun OwnerDashboardSection(
 ) {
     var selectedTab by remember { mutableStateOf(0) } // 0 = Status Kamar, 1 = Pembayaran
 
-    Text(
-        text = "Ringkasan Kos",
-        style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.Bold,
-        color = DeepNavy
-    )
+    val occupancyPct = if (dashboard.totalKamar > 0) {
+        ((dashboard.terisi.toFloat() / dashboard.totalKamar) * 100).toInt()
+    } else 0
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "Ringkasan Kos",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = DeepNavy
+        )
+        Text(
+            text = "Okupansi $occupancyPct%",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = RoyalBlue
+        )
+    }
 
     Spacer(Modifier.height(12.dp))
 
@@ -439,75 +458,25 @@ private fun OwnerDashboardSection(
 
         Spacer(Modifier.height(10.dp))
 
-        // Ringkasan baru: Pembayaran Lunas
-        InfoCard(
-            label = "Pembayaran Lunas",
-            value = pembayaranLunas.toString(),
-            accent = SuccessGreen,
-            icon = Icons.Rounded.Verified,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        // Kartu Keluhan Baru — info saja (tidak bisa diklik)
-        Card(
+        // Ringkasan berdampingan: Pembayaran Lunas & Keluhan Baru (non-navigasi)
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = CardWhite),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    modifier = Modifier.size(46.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFFFEF2F2)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Rounded.WarningAmber,
-                            contentDescription = null,
-                            tint = DangerRed
-                        )
-                    }
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(width = 22.dp, height = 4.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(DangerRed)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "Perlu Tanggapan",
-                            color = DangerRed,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = "Keluhan Baru",
-                        color = DeepNavy,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Text(
-                    text = dashboard.keluhanBaru.toString(),
-                    color = DeepNavy,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
+            InfoCard(
+                label = "Pembayaran Lunas",
+                value = pembayaranLunas.toString(),
+                accent = SuccessGreen,
+                icon = Icons.Rounded.Verified,
+                modifier = Modifier.weight(1f)
+            )
+            InfoCard(
+                label = "Keluhan Baru",
+                value = dashboard.keluhanBaru.toString(),
+                accent = DangerRed,
+                icon = Icons.Rounded.WarningAmber,
+                modifier = Modifier.weight(1f)
+            )
         }
 
         Spacer(Modifier.height(16.dp))
@@ -673,7 +642,9 @@ private fun SegmentedChartTab(
 @Composable
 private fun PenghuniDashboardSection(
     dashboard: DashboardPenghuniResponse,
-    onShowKamar: () -> Unit
+    onShowKamar: () -> Unit,
+    onShowPembayaran: () -> Unit,
+    onNavigateToKeluhan: () -> Unit
 ) {
     AnimatedDashboardContent {
         if (!dashboard.adaKamar || dashboard.kamar == null) {
@@ -683,6 +654,13 @@ private fun PenghuniDashboardSection(
             )
         } else {
             val kamar = dashboard.kamar
+            val fasilitasChips = kamar.fasilitas
+                ?.split(",")
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.take(3)
+                .orEmpty()
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -726,6 +704,25 @@ private fun PenghuniDashboardSection(
                         color = Color.White.copy(alpha = 0.85f),
                         style = MaterialTheme.typography.bodyMedium
                     )
+
+                    if (fasilitasChips.isNotEmpty()) {
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            fasilitasChips.forEach { item ->
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = Color.White.copy(alpha = 0.16f)
+                                ) {
+                                    Text(
+                                        text = item,
+                                        color = Color.White,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
 
                     Spacer(Modifier.height(16.dp))
 
@@ -780,12 +777,25 @@ private fun PenghuniDashboardSection(
 
         Spacer(Modifier.height(22.dp))
 
-        Text(
-            text = "Tagihan Bulan Ini",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = DeepNavy
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Tagihan Bulan Ini",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = DeepNavy
+            )
+            dashboard.tagihanBulanIni?.let {
+                Text(
+                    text = "${it.bulan}/${it.tahun}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color(0xFF64748B)
+                )
+            }
+        }
 
         Spacer(Modifier.height(12.dp))
 
@@ -796,14 +806,15 @@ private fun PenghuniDashboardSection(
             )
         } else {
             val tagihan = dashboard.tagihanBulanIni
-            val statusBg = when (tagihan.status) {
-                "Lunas" -> Color(0xFFD1FAE5)
-                "Menunggu" -> Color(0xFFFEF3C7)
+            val isLunas = tagihan.status.equals("Lunas", ignoreCase = true)
+            val statusBg = when {
+                isLunas -> Color(0xFFD1FAE5)
+                tagihan.status.equals("Menunggu", true) -> Color(0xFFFEF3C7)
                 else -> Color(0xFFFEE2E2)
             }
-            val statusColor = when (tagihan.status) {
-                "Lunas" -> Color(0xFF065F46)
-                "Menunggu" -> Color(0xFF92400E)
+            val statusColor = when {
+                isLunas -> Color(0xFF065F46)
+                tagihan.status.equals("Menunggu", true) -> Color(0xFF92400E)
                 else -> DangerRed
             }
 
@@ -843,6 +854,75 @@ private fun PenghuniDashboardSection(
                         fontWeight = FontWeight.ExtraBold,
                         color = DeepNavy
                     )
+
+                    Spacer(Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        TextButton(
+                            onClick = onShowPembayaran,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Lihat Rincian", color = RoyalBlue, fontWeight = FontWeight.Bold)
+                        }
+                        if (!isLunas) {
+                            Button(
+                                onClick = onShowPembayaran,
+                                modifier = Modifier.weight(1.2f),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = RoyalBlue)
+                            ) {
+                                Icon(Icons.Rounded.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Unggah Bukti", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(22.dp))
+
+        Text(
+            text = "Pintasan Cepat",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = DeepNavy
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Card(
+                modifier = Modifier.weight(1f).clickable(onClick = onNavigateToKeluhan),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                elevation = CardDefaults.cardElevation(2.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(color = Color(0xFFFEF3C7), shape = RoundedCornerShape(12.dp)) {
+                        Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.padding(10.dp))
+                    }
+                    Text("Kirim Keluhan", fontWeight = FontWeight.Bold, color = DeepNavy)
+                    Text("Laporkan kendala kamar", style = MaterialTheme.typography.bodySmall, color = Color(0xFF64748B))
+                }
+            }
+            Card(
+                modifier = Modifier.weight(1f).clickable(onClick = onShowKamar),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = CardWhite),
+                elevation = CardDefaults.cardElevation(2.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(color = Color(0xFFE0E7FF), shape = RoundedCornerShape(12.dp)) {
+                        Icon(Icons.Rounded.MeetingRoom, contentDescription = null, tint = RoyalBlue, modifier = Modifier.padding(10.dp))
+                    }
+                    Text("Info Kamar", fontWeight = FontWeight.Bold, color = DeepNavy)
+                    Text("Cek kamar & fasilitas", style = MaterialTheme.typography.bodySmall, color = Color(0xFF64748B))
                 }
             }
         }
@@ -1081,4 +1161,4 @@ private fun ErrorState(message: String, onRetry: () -> Unit) {
 }
 
 private fun formatRp(amount: Double): String =
-    NumberFormat.getNumberInstance(Locale("id", "ID")).format(amount)
+    NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")).format(amount)
