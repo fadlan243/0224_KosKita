@@ -1,6 +1,6 @@
-
 package com.example.koskita.ui.screen.auth
 
+import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.koskita.data.local.TokenManager
@@ -66,17 +66,20 @@ class RegisterViewModel @Inject constructor(
         // Mencegah request ganda.
         if (currentState.isLoading) return
 
+        val namaTrimmed = currentState.nama.trim()
+        val emailTrimmed = currentState.email.trim().lowercase()
+
         // Validasi nama.
-        if (currentState.nama.isBlank()) {
+        if (namaTrimmed.isBlank()) {
             _state.value = currentState.copy(
                 error = "Nama wajib diisi"
             )
             return
         }
 
-        // Validasi email.
-        if (currentState.email.isBlank() ||
-            !currentState.email.contains("@")
+        // Validasi format email (REQ-AUTH-02).
+        if (emailTrimmed.isBlank() ||
+            !Patterns.EMAIL_ADDRESS.matcher(emailTrimmed).matches()
         ) {
             _state.value = currentState.copy(
                 error = "Format email tidak valid"
@@ -84,7 +87,7 @@ class RegisterViewModel @Inject constructor(
             return
         }
 
-        // Validasi password.
+        // Validasi password (REQ-AUTH-03).
         if (currentState.password.length < 8) {
             _state.value = currentState.copy(
                 error = "Password minimal 8 karakter"
@@ -92,7 +95,7 @@ class RegisterViewModel @Inject constructor(
             return
         }
 
-        // Validasi konfirmasi password.
+        // Validasi konfirmasi password (REQ-AUTH-03).
         if (currentState.password != currentState.konfirmasiPassword) {
             _state.value = currentState.copy(
                 error = "Konfirmasi password tidak cocok"
@@ -109,8 +112,8 @@ class RegisterViewModel @Inject constructor(
             try {
                 val response = apiService.register(
                     RegisterRequest(
-                        nama = currentState.nama.trim(),
-                        email = currentState.email.trim().lowercase(),
+                        nama = namaTrimmed,
+                        email = emailTrimmed,
                         password = currentState.password,
                         role = "Penghuni"
                     )

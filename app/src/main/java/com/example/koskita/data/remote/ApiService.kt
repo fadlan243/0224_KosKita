@@ -146,4 +146,7 @@ interface ApiService {
         @Query("belumMenempati") belumMenempati: Boolean? = null
     ): Response<List<UserResponse>>
 
+    @POST("api/auth/logout")
+    suspend fun logout(): Response<Unit>
+
 }

@@ -3,9 +3,9 @@ package com.example.koskita.ui.screen.profil
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.koskita.data.local.TokenManager
+import com.example.koskita.data.remote.ApiService
 import com.example.koskita.data.remote.dto.PenghuniResponse
 import com.example.koskita.data.repository.ProfilRepository
-import com.example.koskita.data.repository.ProfilData
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,7 +29,8 @@ data class ProfilUiState(
 @HiltViewModel
 class ProfilViewModel @Inject constructor(
     private val tokenManager: TokenManager,
-    private val profilRepository: ProfilRepository
+    private val profilRepository: ProfilRepository,
+    private val apiService: ApiService
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfilUiState())
@@ -80,8 +81,16 @@ class ProfilViewModel @Inject constructor(
 
     fun logout(onDone: () -> Unit) {
         viewModelScope.launch {
-            tokenManager.clear()
-            onDone()
+            try {
+                // REQ-AUTH-12: Cabut Refresh Token di backend sebelum menghapus sesi lokal
+                apiService.logout()
+            } catch (_: Exception) {
+                // Tetap lanjut hapus token lokal meskipun koneksi terputus
+            } finally {
+                // REQ-AUTH-13: Hapus token autentikasi yang tersimpan secara lokal
+                tokenManager.clear()
+                onDone()
+            }
         }
     }
 }
