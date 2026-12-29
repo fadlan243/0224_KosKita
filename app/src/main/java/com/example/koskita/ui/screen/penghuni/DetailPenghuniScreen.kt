@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -56,6 +57,7 @@ fun DetailPenghuniScreen(
         containerColor = DetailBackground,
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(8.dp),
                 title = {
                     Text(
                         text = "Detail Penghuni",
