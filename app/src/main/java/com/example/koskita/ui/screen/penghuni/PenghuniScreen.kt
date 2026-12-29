@@ -1,65 +1,52 @@
+
 package com.example.koskita.ui.screen.penghuni
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,8 +56,7 @@ import com.example.koskita.data.remote.dto.UserResponse
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import kotlinx.coroutines.delay
 
 private val KosNavy = Color(0xFF0D2C54)
 private val KosBlue = Color(0xFF2563EB)
@@ -93,26 +79,42 @@ fun PenghuniScreen(
     var showForm by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<PenghuniResponse?>(null) }
     var selectedForExit by remember { mutableStateOf<PenghuniResponse?>(null) }
+    var selectedForDetail by remember { mutableStateOf<PenghuniResponse?>(null) }
     var searchQuery by remember { mutableStateOf("") }
+    var showInitialSkeleton by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        delay(700)
+        showInitialSkeleton = false
+    }
 
     LaunchedEffect(state.error) {
-        state.error?.let { message ->
-            snackbarHostState.showSnackbar(
-                message = message,
-                duration = SnackbarDuration.Short
-            )
+        state.error?.let {
+            snackbarHostState.showSnackbar(it)
             viewModel.clearMessages()
         }
     }
 
     LaunchedEffect(state.actionSuccess) {
-        state.actionSuccess?.let { message ->
-            snackbarHostState.showSnackbar(
-                message = message,
-                duration = SnackbarDuration.Short
-            )
+        state.actionSuccess?.let {
+            snackbarHostState.showSnackbar(it)
             viewModel.clearMessages()
         }
+    }
+
+    selectedForDetail?.let { penghuni ->
+        DetailPenghuniScreen(
+            penghuni = penghuni,
+            onBack = {
+                selectedForDetail = null
+            },
+            onEdit = {
+                viewModel.loadFormOptions()
+                editing = penghuni
+                selectedForDetail = null
+            }
+        )
+        return
     }
 
     Box(
@@ -120,149 +122,232 @@ fun PenghuniScreen(
             .fillMaxSize()
             .background(KosBackground)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp)
-                .padding(top = 16.dp)
-        ) {
-// Search
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { value ->
-                    searchQuery = value
-                    viewModel.loadPenghuni(value.ifBlank { null })
-                },
-                modifier = Modifier
-                    .fillMaxWidth(),
-                placeholder = {
-                    Text(
-                        text = "Cari nama, No HP, atau nomor kamar...",
-                        color = KosMuted
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Cari penghuni",
-                        tint = KosNavy
-                    )
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotBlank()) {
-                        IconButton(
-                            onClick = {
-                                searchQuery = ""
-                                viewModel.loadPenghuni()
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Hapus pencarian"
-                            )
-                        }
-                    }
-                },
-                singleLine = false,
-                maxLines = 2,
-                shape = RoundedCornerShape(16.dp)
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-// Header daftar penghuni
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(
-                        text = "Daftar Penghuni",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = KosNavy
-                    )
-
-                    Text(
-                        text = "${state.data.size} data penghuni",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = KosMuted
-                    )
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = KosBlue.copy(alpha = 0.10f)
+        when {
+            state.isLoading &&
+                    state.data.isEmpty() &&
+                    showInitialSkeleton -> {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(
-                            horizontal = 12.dp,
-                            vertical = 8.dp
-                        ),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            tint = KosBlue,
-                            modifier = Modifier.size(17.dp)
-                        )
-
-                        Spacer(modifier = Modifier.width(6.dp))
-
-                        Text(
-                            text = "${state.data.size}",
-                            color = KosBlue,
-                            fontWeight = FontWeight.Bold
-                        )
+                    items(5) {
+                        PenghuniSkeletonCard()
                     }
                 }
             }
 
-// Daftar penghuni dengan pull-to-refresh
-            PullToRefreshBox(
-                isRefreshing = state.isRefreshing,
-                onRefresh = {
-                    viewModel.refresh()
-                },
-                modifier = Modifier.weight(1f)
-            ) {
-                when {
-                    state.isLoading -> {
-                        PenghuniLoadingState()
-                    }
+            state.error != null && state.data.isEmpty() -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        Icons.Default.Person,
+                        contentDescription = null,
+                        tint = Color.Gray,
+                        modifier = Modifier.size(56.dp)
+                    )
 
-                    state.data.isEmpty() -> {
-                        PenghuniEmptyState(
-                            isSearching = searchQuery.isNotBlank()
+                    Spacer(Modifier.height(12.dp))
+
+                    Text(
+                        "Gagal memuat data penghuni",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = KosNavy
+                    )
+
+                    Text(
+                        state.error ?: "Terjadi kesalahan.",
+                        color = Color.Gray
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+
+                    Button(
+                        onClick = { viewModel.refresh() },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = KosBlue
                         )
+                    ) {
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = null
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text("Coba Lagi")
                     }
+                }
+            }
 
-                    else -> {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                top = 4.dp,
-                                bottom = 100.dp
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
-                        ) {
-                            items(
-                                items = state.data,
-                                key = { it.id }
-                            ) { penghuni ->
-                                PenghuniCard(
-                                    penghuni = penghuni,
-                                    onEdit = {
-                                        editing = penghuni
-                                    },
-                                    onMarkExit = {
-                                        selectedForExit = penghuni
-                                    }
+            else -> {
+                PullToRefreshBox(
+                    isRefreshing = state.isRefreshing,
+                    onRefresh = { viewModel.refresh() },
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 16.dp,
+                            bottom = 100.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        item {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Text(
+                                    "Daftar Penghuni",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = KosNavy
                                 )
+
+                                Text(
+                                    "Kelola informasi dan data penghuni kos.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color.Gray
+                                )
+                            }
+                        }
+
+                        item {
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = {
+                                    searchQuery = it
+                                    viewModel.loadPenghuni(
+                                        it.ifBlank { null }
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                placeholder = {
+                                    Text(
+                                        "Cari nama, No HP, atau nomor kamar...",
+                                        color = KosMuted
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Default.Search,
+                                        contentDescription = "Cari penghuni",
+                                        tint = KosNavy
+                                    )
+                                },
+                                trailingIcon = {
+                                    if (searchQuery.isNotBlank()) {
+                                        IconButton(
+                                            onClick = {
+                                                searchQuery = ""
+                                                viewModel.loadPenghuni()
+                                            }
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Close,
+                                                contentDescription = "Hapus pencarian"
+                                            )
+                                        }
+                                    }
+                                },
+                                singleLine = true,
+                                shape = RoundedCornerShape(16.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedBorderColor = KosBlue,
+                                    unfocusedBorderColor = KosBorder,
+                                    focusedLabelColor = KosBlue,
+                                    cursorColor = KosBlue,
+                                    focusedTextColor = KosNavy,
+                                    unfocusedTextColor = KosNavy
+                                )
+                            )
+                        }
+
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "${state.data.size} data penghuni",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = KosMuted
+                                )
+
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = KosBlue.copy(alpha = 0.10f)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(
+                                            horizontal = 12.dp,
+                                            vertical = 8.dp
+                                        ),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Person,
+                                            contentDescription = null,
+                                            tint = KosBlue,
+                                            modifier = Modifier.size(17.dp)
+                                        )
+
+                                        Spacer(Modifier.width(6.dp))
+
+                                        Text(
+                                            "${state.data.size}",
+                                            color = KosBlue,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        when {
+                            state.isLoading && state.data.isEmpty() -> {
+                                items(4) {
+                                    PenghuniSkeletonCard()
+                                }
+                            }
+
+                            state.data.isEmpty() -> {
+                                item {
+                                    PenghuniEmptyState(
+                                        isSearching = searchQuery.isNotBlank()
+                                    )
+                                }
+                            }
+
+                            else -> {
+                                items(
+                                    items = state.data,
+                                    key = { it.id }
+                                ) { penghuni ->
+                                    PenghuniAnimatedItem {
+                                        PenghuniCard(
+                                            penghuni = penghuni,
+                                            onDetail = {
+                                                selectedForDetail = penghuni
+                                            },
+                                            onEdit = {
+                                                viewModel.loadFormOptions()
+                                                editing = penghuni
+                                            },
+                                            onMarkExit = {
+                                                selectedForExit = penghuni
+                                            }
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -270,7 +355,6 @@ fun PenghuniScreen(
             }
         }
 
-// Tombol tambah penghuni
         FloatingActionButton(
             onClick = {
                 viewModel.loadFormOptions()
@@ -278,13 +362,12 @@ fun PenghuniScreen(
             },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = 24.dp),
-            containerColor = KosNavy,
-            contentColor = Color.White,
-            shape = RoundedCornerShape(18.dp)
+                .padding(20.dp),
+            containerColor = KosBlue,
+            contentColor = Color.White
         ) {
             Icon(
-                imageVector = Icons.Default.Add,
+                Icons.Default.Add,
                 contentDescription = "Tambah Penghuni",
                 modifier = Modifier.size(27.dp)
             )
@@ -298,15 +381,12 @@ fun PenghuniScreen(
         )
     }
 
-// Dialog tambah penghuni
     if (showForm) {
         PenghuniFormDialog(
             availableUsers = state.availableUsers,
             availableKamar = state.availableKamar,
             isSubmitting = state.isSubmitting,
-            onDismiss = {
-                showForm = false
-            },
+            onDismiss = { showForm = false },
             onSubmit = { userId, kamarId, noHp, tanggalMasuk ->
                 viewModel.createPenghuni(
                     userId = userId,
@@ -319,32 +399,28 @@ fun PenghuniScreen(
         )
     }
 
-// Dialog edit penghuni
     editing?.let { target ->
         PenghuniEditDialog(
             penghuni = target,
+            availableKamar = state.availableKamar,
             isSubmitting = state.isSubmitting,
-            onDismiss = {
-                editing = null
-            },
-            onSubmit = { nama, noHp ->
+            onDismiss = { editing = null },
+            onSubmit = { nama, noHp, kamarId ->
                 viewModel.updatePenghuni(
                     id = target.id,
                     namaLengkap = nama,
-                    noHp = noHp
+                    noHp = noHp,
+                    kamarId = kamarId
                 )
                 editing = null
             }
         )
     }
 
-// Konfirmasi tandai keluar
     selectedForExit?.let { target ->
         AlertDialog(
             onDismissRequest = {
-                if (!state.isSubmitting) {
-                    selectedForExit = null
-                }
+                if (!state.isSubmitting) selectedForExit = null
             },
             containerColor = Color.White,
             shape = RoundedCornerShape(24.dp),
@@ -354,7 +430,7 @@ fun PenghuniScreen(
                     color = KosRed.copy(alpha = 0.10f)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.ExitToApp,
+                        Icons.Default.ExitToApp,
                         contentDescription = null,
                         tint = KosRed,
                         modifier = Modifier.padding(12.dp)
@@ -363,14 +439,14 @@ fun PenghuniScreen(
             },
             title = {
                 Text(
-                    text = "Tandai Penghuni Keluar?",
+                    "Tandai Penghuni Keluar?",
                     color = KosNavy,
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
-                    text = "Penghuni ${target.namaLengkap} akan ditandai keluar dari kamar ${target.nomorKamar}. Riwayat penghuni tetap disimpan.",
+                    "Penghuni ${target.namaLengkap} akan ditandai keluar dari kamar ${target.nomorKamar}. Riwayat penghuni tetap disimpan.",
                     color = KosMuted
                 )
             },
@@ -391,15 +467,10 @@ fun PenghuniScreen(
             },
             dismissButton = {
                 TextButton(
-                    onClick = {
-                        selectedForExit = null
-                    },
+                    onClick = { selectedForExit = null },
                     enabled = !state.isSubmitting
                 ) {
-                    Text(
-                        text = "Batal",
-                        color = KosMuted
-                    )
+                    Text("Batal", color = KosMuted)
                 }
             }
         )
@@ -407,190 +478,260 @@ fun PenghuniScreen(
 }
 
 @Composable
+private fun PenghuniAnimatedItem(
+    content: @Composable () -> Unit
+) {
+    var visible by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        visible = true
+    }
+
+    val alpha by animateFloatAsState(
+        targetValue = if (visible) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = 450,
+            easing = FastOutSlowInEasing
+        ),
+        label = "penghuniAlpha"
+    )
+
+    val translationY by animateFloatAsState(
+        targetValue = if (visible) 0f else 35f,
+        animationSpec = tween(
+            durationMillis = 450,
+            easing = FastOutSlowInEasing
+        ),
+        label = "penghuniTranslation"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                this.alpha = alpha
+                this.translationY = translationY
+            }
+    ) {
+        content()
+    }
+}
+
+@Composable
 private fun PenghuniCard(
     penghuni: PenghuniResponse,
+    onDetail: () -> Unit,
     onEdit: () -> Unit,
     onMarkExit: () -> Unit
 ) {
-    val isActive = penghuni.status.equals(
-        "Aktif",
-        ignoreCase = true
-    )
+    var revealed by remember(penghuni.id) {
+        mutableStateOf(false)
+    }
 
+    val isActive = penghuni.status.equals("Aktif", true)
     val statusColor = if (isActive) KosGreen else KosRed
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .animateContentSize(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color.White
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .animateContentSize()
+                .pointerInput(penghuni.id) {
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { _, dragAmount ->
+                            if (dragAmount < -8f) {
+                                revealed = true
+                            } else if (dragAmount > 8f) {
+                                revealed = false
+                            }
+                        }
+                    )
+                }
+                .clickable {
+                    if (revealed) {
+                        revealed = false
+                    } else {
+                        onDetail()
+                    }
+                },
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = Color.White
+            ),
+            elevation = CardDefaults.cardElevation(
+                defaultElevation = 3.dp
+            )
         ) {
-// Identitas penghuni
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    modifier = Modifier.size(50.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFE8EEFF)
+            Column {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(125.dp)
+                        .background(
+                            Brush.linearGradient(
+                                listOf(KosNavy, KosBlue)
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        contentAlignment = Alignment.Center
+                    Icon(
+                        Icons.Default.Person,
+                        contentDescription = "Penghuni",
+                        tint = Color.White,
+                        modifier = Modifier.size(56.dp)
+                    )
+
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(12.dp),
+                        color = statusColor.copy(alpha = 0.20f),
+                        shape = RoundedCornerShape(30.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = null,
-                            tint = KosBlue,
-                            modifier = Modifier.size(27.dp)
+                        Text(
+                            penghuni.status,
+                            modifier = Modifier.padding(
+                                horizontal = 12.dp,
+                                vertical = 6.dp
+                            ),
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelMedium
                         )
                     }
                 }
 
                 Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 12.dp)
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     Text(
-                        text = penghuni.namaLengkap,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = KosNavy
+                        penghuni.namaLengkap,
+                        color = KosNavy,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
                     )
-
-                    Spacer(modifier = Modifier.height(3.dp))
 
                     Text(
-                        text = "Kamar ${penghuni.nomorKamar}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = KosMuted
+                        "Kamar ${penghuni.nomorKamar}",
+                        color = Color.DarkGray,
+                        style = MaterialTheme.typography.bodyMedium
                     )
-                }
 
-                Surface(
-                    shape = RoundedCornerShape(50.dp),
-                    color = statusColor.copy(alpha = 0.12f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(
-                            horizontal = 11.dp,
-                            vertical = 6.dp
-                        ),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .background(
-                                    color = statusColor,
-                                    shape = CircleShape
-                                )
-                        )
+                    HorizontalDivider(
+                        color = KosBorder,
+                        modifier = Modifier.padding(vertical = 5.dp)
+                    )
 
-                        Spacer(modifier = Modifier.width(6.dp))
+                    PenghuniInfoRow(
+                        "Nomor HP",
+                        penghuni.noHp
+                    )
 
-                        Text(
-                            text = penghuni.status,
-                            color = statusColor,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold
+                    PenghuniInfoRow(
+                        "Tanggal Masuk",
+                        penghuni.tanggalMasuk
+                    )
+
+                    penghuni.tanggalKeluar?.let {
+                        PenghuniInfoRow(
+                            "Tanggal Keluar",
+                            it
                         )
                     }
+
+                    Text(
+                        if (revealed) {
+                            "Geser kembali atau pilih tindakan"
+                        } else {
+                            "Geser ke kiri untuk tindakan"
+                        },
+                        color = Color.Gray,
+                        style = MaterialTheme.typography.labelSmall
+                    )
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-// Garis pemisah
-            Box(
+        AnimatedVisibility(
+            visible = revealed,
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
+        ) {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(1.dp)
-                    .background(KosBorder)
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            PenghuniInfoRow(
-                label = "Nomor HP",
-                value = penghuni.noHp
-            )
-
-            Spacer(modifier = Modifier.height(9.dp))
-
-            PenghuniInfoRow(
-                label = "Tanggal Masuk",
-                value = penghuni.tanggalMasuk
-            )
-
-            penghuni.tanggalKeluar?.let { tanggal ->
-                Spacer(modifier = Modifier.height(9.dp))
-
-                PenghuniInfoRow(
-                    label = "Tanggal Keluar",
-                    value = tanggal
-                )
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-// Tombol tindakan
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                TextButton(
-                    onClick = onEdit
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = null,
-                        tint = KosBlue,
-                        modifier = Modifier.size(17.dp)
-                    )
+                PenghuniActionButton(
+                    text = "Detail",
+                    color = KosBlue,
+                    icon = Icons.Default.Visibility,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        revealed = false
+                        onDetail()
+                    }
+                )
 
-                    Spacer(modifier = Modifier.width(5.dp))
-
-                    Text(
-                        text = "Edit",
-                        color = KosBlue,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
+                PenghuniActionButton(
+                    text = "Edit",
+                    color = KosGold,
+                    icon = Icons.Default.Edit,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        revealed = false
+                        onEdit()
+                    }
+                )
 
                 if (isActive) {
-                    Spacer(modifier = Modifier.width(4.dp))
-
-                    TextButton(
-                        onClick = onMarkExit
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ExitToApp,
-                            contentDescription = null,
-                            tint = KosRed,
-                            modifier = Modifier.size(17.dp)
-                        )
-
-                        Spacer(modifier = Modifier.width(5.dp))
-
-                        Text(
-                            text = "Keluar",
-                            color = KosRed,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                    PenghuniActionButton(
+                        text = "Keluar",
+                        color = KosRed,
+                        icon = Icons.Default.ExitToApp,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            revealed = false
+                            onMarkExit()
+                        }
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PenghuniActionButton(
+    text: String,
+    color: Color,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier.clickable(onClick = onClick),
+        color = color.copy(alpha = 0.12f),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                icon,
+                contentDescription = text,
+                tint = color
+            )
+
+            Text(
+                text,
+                color = color,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.labelSmall
+            )
         }
     }
 }
@@ -605,14 +746,14 @@ private fun PenghuniInfoRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = label,
+            label,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodySmall,
             color = KosMuted
         )
 
         Text(
-            text = value,
+            value,
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.SemiBold,
             color = KosText
@@ -621,36 +762,78 @@ private fun PenghuniInfoRow(
 }
 
 @Composable
-private fun PenghuniLoadingState() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(top = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+private fun PenghuniSkeletonCard() {
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(
+        label = "penghuniShimmer"
+    )
+
+    val shimmer by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = tween(1100)
+        ),
+        label = "penghuniShimmerValue"
+    )
+
+    val shimmerBrush = Brush.linearGradient(
+        colors = listOf(
+            Color(0xFFE8ECF2),
+            Color(0xFFF7F8FA),
+            Color(0xFFE8ECF2)
+        ),
+        start = androidx.compose.ui.geometry.Offset(
+            shimmer * 700f,
+            0f
+        ),
+        end = androidx.compose.ui.geometry.Offset(
+            shimmer * 1000f,
+            0f
+        )
+    )
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        )
     ) {
-        repeat(4) {
-            Card(
+        Column {
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(175.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color.White
-                ),
-                elevation = CardDefaults.cardElevation(
-                    defaultElevation = 1.dp
-                )
+                    .height(125.dp)
+                    .background(shimmerBrush)
+            )
+
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(
-                        color = KosBlue,
-                        modifier = Modifier.size(28.dp),
-                        strokeWidth = 2.5.dp
-                    )
-                }
+                    Modifier
+                        .fillMaxWidth(0.55f)
+                        .height(20.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(shimmerBrush)
+                )
+
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.35f)
+                        .height(14.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(shimmerBrush)
+                )
+
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.7f)
+                        .height(16.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(shimmerBrush)
+                )
             }
         }
     }
@@ -662,50 +845,52 @@ private fun PenghuniEmptyState(
 ) {
     Box(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
+            .heightIn(min = 280.dp)
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Surface(
-                shape = CircleShape,
-                color = Color(0xFFE8EEFF)
+            Box(
+                modifier = Modifier
+                    .size(110.dp)
+                    .clip(CircleShape)
+                    .background(KosBlue.copy(alpha = 0.1f)),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Person,
+                    Icons.Default.Person,
                     contentDescription = null,
-                    modifier = Modifier
-                        .padding(20.dp)
-                        .size(42.dp),
-                    tint = KosBlue
+                    tint = KosBlue,
+                    modifier = Modifier.size(58.dp)
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(Modifier.height(20.dp))
 
             Text(
-                text = if (isSearching) {
+                if (isSearching) {
                     "Penghuni tidak ditemukan"
                 } else {
                     "Belum Ada Penghuni"
                 },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = KosNavy
+                color = KosNavy,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
 
             Text(
-                text = if (isSearching) {
+                if (isSearching) {
                     "Coba gunakan kata kunci pencarian lain."
                 } else {
                     "Data penghuni yang ditambahkan akan muncul di sini."
                 },
-                style = MaterialTheme.typography.bodySmall,
-                color = KosMuted
+                color = Color.Gray,
+                style = MaterialTheme.typography.bodyMedium
             )
         }
     }
@@ -717,12 +902,7 @@ private fun PenghuniFormDialog(
     availableKamar: List<KamarResponse>,
     isSubmitting: Boolean,
     onDismiss: () -> Unit,
-    onSubmit: (
-        userId: Int,
-        kamarId: Int,
-        noHp: String,
-        tanggalMasuk: String
-    ) -> Unit
+    onSubmit: (Int, Int, String, String) -> Unit
 ) {
     var selectedUserId by remember {
         mutableStateOf<Int?>(null)
@@ -758,15 +938,15 @@ private fun PenghuniFormDialog(
         title = {
             Column {
                 Text(
-                    text = "Tambah Penghuni",
+                    "Tambah Penghuni",
                     color = KosNavy,
                     fontWeight = FontWeight.Bold
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(Modifier.height(4.dp))
 
                 Text(
-                    text = "Lengkapi informasi penghuni baru.",
+                    "Lengkapi informasi penghuni baru.",
                     style = MaterialTheme.typography.bodySmall,
                     color = KosMuted
                 )
@@ -774,14 +954,13 @@ private fun PenghuniFormDialog(
         },
         text = {
             Column(
-                modifier = Modifier
-                    .verticalScroll(rememberScrollState())
+                Modifier.verticalScroll(rememberScrollState())
             ) {
                 FormSectionTitle("Akun Penghuni")
 
                 if (availableUsers.isEmpty()) {
                     FormNotice(
-                        text = "Tidak ada akun Penghuni yang tersedia."
+                        "Tidak ada akun Penghuni yang tersedia."
                     )
                 } else {
                     availableUsers.forEach { user ->
@@ -800,17 +979,15 @@ private fun PenghuniFormDialog(
                                 }
                             )
 
-                            Column(
-                                modifier = Modifier.weight(1f)
-                            ) {
+                            Column(Modifier.weight(1f)) {
                                 Text(
-                                    text = user.nama,
+                                    user.nama,
                                     fontWeight = FontWeight.SemiBold,
                                     color = KosText
                                 )
 
                                 Text(
-                                    text = user.email,
+                                    user.email,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = KosMuted
                                 )
@@ -819,7 +996,7 @@ private fun PenghuniFormDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(Modifier.height(16.dp))
 
                 FormSectionTitle("Informasi Kontak")
 
@@ -831,12 +1008,14 @@ private fun PenghuniFormDialog(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Nomor HP") },
-                    placeholder = { Text("Masukkan nomor HP") },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Phone
+                    ),
                     singleLine = true,
                     shape = RoundedCornerShape(13.dp)
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(Modifier.height(10.dp))
 
                 OutlinedTextField(
                     value = tanggalMasuk,
@@ -851,13 +1030,13 @@ private fun PenghuniFormDialog(
                     shape = RoundedCornerShape(13.dp)
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(Modifier.height(16.dp))
 
                 FormSectionTitle("Pilih Kamar Kosong")
 
                 if (availableKamar.isEmpty()) {
                     FormNotice(
-                        text = "Tidak ada kamar Kosong yang tersedia."
+                        "Tidak ada kamar Kosong yang tersedia."
                     )
                 } else {
                     availableKamar.forEach { kamar ->
@@ -876,45 +1055,34 @@ private fun PenghuniFormDialog(
                                 }
                             )
 
-                            Column(
-                                modifier = Modifier.weight(1f)
-                            ) {
+                            Column(Modifier.weight(1f)) {
                                 Text(
-                                    text = "Kamar ${kamar.nomorKamar}",
+                                    "Kamar ${kamar.nomorKamar}",
                                     fontWeight = FontWeight.SemiBold,
                                     color = KosText
                                 )
 
                                 Text(
-                                    text = kamar.tipe,
+                                    kamar.tipe,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = KosMuted
                                 )
                             }
 
-                            Surface(
-                                shape = RoundedCornerShape(50.dp),
-                                color = KosGreen.copy(alpha = 0.12f)
-                            ) {
-                                Text(
-                                    text = "Kosong",
-                                    modifier = Modifier.padding(
-                                        horizontal = 9.dp,
-                                        vertical = 5.dp
-                                    ),
-                                    color = KosGreen,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                            Text(
+                                "Kosong",
+                                color = KosGreen,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }
 
-                AnimatedVisibility(visible = error != null) {
-                    error?.let { message ->
+                AnimatedVisibility(error != null) {
+                    error?.let {
                         Text(
-                            text = message,
+                            it,
                             modifier = Modifier.padding(top = 12.dp),
                             color = KosRed,
                             style = MaterialTheme.typography.bodySmall
@@ -930,41 +1098,33 @@ private fun PenghuniFormDialog(
                         availableKamar.isNotEmpty(),
                 onClick = {
                     when {
-                        selectedUserId == null -> {
+                        selectedUserId == null ->
                             error = "Pilih akun penghuni terlebih dahulu."
-                        }
 
-                        selectedKamarId == null -> {
+                        selectedKamarId == null ->
                             error = "Pilih kamar terlebih dahulu."
-                        }
 
-                        noHp.isBlank() -> {
+                        noHp.isBlank() ->
                             error = "Nomor HP wajib diisi."
-                        }
 
-                        tanggalMasuk.isBlank() -> {
+                        tanggalMasuk.isBlank() ->
                             error = "Tanggal masuk wajib diisi."
-                        }
 
-                        !isValidDate(tanggalMasuk) -> {
+                        !isValidDate(tanggalMasuk) ->
                             error = "Format tanggal harus YYYY-MM-DD."
-                        }
 
                         tanggalMasuk > SimpleDateFormat(
                             "yyyy-MM-dd",
                             Locale.getDefault()
-                        ).format(Date()) -> {
+                        ).format(Date()) ->
                             error = "Tanggal masuk tidak boleh di masa depan."
-                        }
 
-                        else -> {
-                            onSubmit(
-                                selectedUserId!!,
-                                selectedKamarId!!,
-                                noHp,
-                                tanggalMasuk
-                            )
-                        }
+                        else -> onSubmit(
+                            selectedUserId!!,
+                            selectedKamarId!!,
+                            noHp,
+                            tanggalMasuk
+                        )
                     }
                 },
                 colors = ButtonDefaults.buttonColors(
@@ -988,10 +1148,7 @@ private fun PenghuniFormDialog(
                 onClick = onDismiss,
                 enabled = !isSubmitting
             ) {
-                Text(
-                    text = "Batal",
-                    color = KosMuted
-                )
+                Text("Batal", color = KosMuted)
             }
         }
     )
@@ -1000,9 +1157,10 @@ private fun PenghuniFormDialog(
 @Composable
 private fun PenghuniEditDialog(
     penghuni: PenghuniResponse,
+    availableKamar: List<KamarResponse>,
     isSubmitting: Boolean,
     onDismiss: () -> Unit,
-    onSubmit: (nama: String, noHp: String) -> Unit
+    onSubmit: (String, String, Int?) -> Unit
 ) {
     var nama by remember(penghuni.id) {
         mutableStateOf(penghuni.namaLengkap)
@@ -1010,6 +1168,10 @@ private fun PenghuniEditDialog(
 
     var noHp by remember(penghuni.id) {
         mutableStateOf(penghuni.noHp)
+    }
+
+    var selectedKamarId by remember(penghuni.id) {
+        mutableStateOf<Int?>(null)
     }
 
     var error by remember {
@@ -1025,20 +1187,24 @@ private fun PenghuniEditDialog(
         title = {
             Column {
                 Text(
-                    text = "Edit Penghuni",
+                    "Edit Penghuni",
                     color = KosNavy,
                     fontWeight = FontWeight.Bold
                 )
 
                 Text(
-                    text = "Perbarui informasi penghuni.",
+                    "Perbarui informasi penghuni.",
                     style = MaterialTheme.typography.bodySmall,
                     color = KosMuted
                 )
             }
         },
         text = {
-            Column {
+            Column(
+                Modifier.verticalScroll(rememberScrollState())
+            ) {
+                FormSectionTitle("Informasi Penghuni")
+
                 OutlinedTextField(
                     value = nama,
                     onValueChange = {
@@ -1051,7 +1217,7 @@ private fun PenghuniEditDialog(
                     shape = RoundedCornerShape(13.dp)
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(Modifier.height(12.dp))
 
                 OutlinedTextField(
                     value = noHp,
@@ -1061,14 +1227,114 @@ private fun PenghuniEditDialog(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text("Nomor HP") },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Phone
+                    ),
                     singleLine = true,
                     shape = RoundedCornerShape(13.dp)
                 )
 
-                AnimatedVisibility(visible = error != null) {
-                    error?.let { message ->
+                Spacer(Modifier.height(18.dp))
+
+                FormSectionTitle("Kamar Saat Ini")
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(13.dp),
+                    color = KosBlue.copy(alpha = 0.07f),
+                    border = BorderStroke(
+                        1.dp,
+                        KosBlue.copy(alpha = 0.25f)
+                    )
+                ) {
+                    Column(Modifier.padding(13.dp)) {
                         Text(
-                            text = message,
+                            "Kamar ${penghuni.nomorKamar}",
+                            fontWeight = FontWeight.Bold,
+                            color = KosNavy
+                        )
+
+                        Text(
+                            "Kamar yang sedang ditempati",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = KosMuted
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(18.dp))
+
+                FormSectionTitle("Pindah ke Kamar")
+
+                Text(
+                    "Pilih kamar kosong jika ingin memindahkan penghuni. Jika tidak ingin pindah, biarkan pilihan kosong.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = KosMuted
+                )
+
+                Spacer(Modifier.height(10.dp))
+
+                if (availableKamar.isEmpty()) {
+                    FormNotice(
+                        "Belum ada kamar kosong yang tersedia."
+                    )
+                } else {
+                    availableKamar.forEach { kamar ->
+                        SelectableOptionCard(
+                            selected = selectedKamarId == kamar.id,
+                            onClick = {
+                                selectedKamarId =
+                                    if (selectedKamarId == kamar.id) {
+                                        null
+                                    } else {
+                                        kamar.id
+                                    }
+
+                                error = null
+                            }
+                        ) {
+                            RadioButton(
+                                selected = selectedKamarId == kamar.id,
+                                onClick = {
+                                    selectedKamarId =
+                                        if (selectedKamarId == kamar.id) {
+                                            null
+                                        } else {
+                                            kamar.id
+                                        }
+
+                                    error = null
+                                }
+                            )
+
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    "Kamar ${kamar.nomorKamar}",
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = KosText
+                                )
+
+                                Text(
+                                    kamar.tipe,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = KosMuted
+                                )
+                            }
+
+                            Text(
+                                "Kosong",
+                                color = KosGreen,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+
+                AnimatedVisibility(error != null) {
+                    error?.let {
+                        Text(
+                            it,
                             modifier = Modifier.padding(top = 10.dp),
                             color = KosRed,
                             style = MaterialTheme.typography.bodySmall
@@ -1082,17 +1348,17 @@ private fun PenghuniEditDialog(
                 enabled = !isSubmitting,
                 onClick = {
                     when {
-                        nama.isBlank() -> {
+                        nama.isBlank() ->
                             error = "Nama lengkap wajib diisi."
-                        }
 
-                        noHp.isBlank() -> {
+                        noHp.isBlank() ->
                             error = "Nomor HP wajib diisi."
-                        }
 
-                        else -> {
-                            onSubmit(nama.trim(), noHp)
-                        }
+                        else -> onSubmit(
+                            nama.trim(),
+                            noHp.trim(),
+                            selectedKamarId
+                        )
                     }
                 },
                 colors = ButtonDefaults.buttonColors(
@@ -1116,21 +1382,16 @@ private fun PenghuniEditDialog(
                 onClick = onDismiss,
                 enabled = !isSubmitting
             ) {
-                Text(
-                    text = "Batal",
-                    color = KosMuted
-                )
+                Text("Batal", color = KosMuted)
             }
         }
     )
 }
 
 @Composable
-private fun FormSectionTitle(
-    title: String
-) {
+private fun FormSectionTitle(title: String) {
     Text(
-        text = title,
+        title,
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.Bold,
         color = KosNavy,
@@ -1139,16 +1400,14 @@ private fun FormSectionTitle(
 }
 
 @Composable
-private fun FormNotice(
-    text: String
-) {
+private fun FormNotice(text: String) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
         color = KosRed.copy(alpha = 0.08f)
     ) {
         Text(
-            text = text,
+            text,
             modifier = Modifier.padding(12.dp),
             color = KosRed,
             style = MaterialTheme.typography.bodySmall
@@ -1160,7 +1419,7 @@ private fun FormNotice(
 private fun SelectableOptionCard(
     selected: Boolean,
     onClick: () -> Unit,
-    content: @Composable () -> Unit
+    content: @Composable RowScope.() -> Unit
 ) {
     Surface(
         modifier = Modifier
@@ -1173,9 +1432,9 @@ private fun SelectableOptionCard(
         } else {
             Color.White
         },
-        border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = if (selected) KosBlue else KosBorder
+        border = BorderStroke(
+            1.dp,
+            if (selected) KosBlue else KosBorder
         )
     ) {
         Row(
@@ -1183,10 +1442,9 @@ private fun SelectableOptionCard(
                 horizontal = 8.dp,
                 vertical = 5.dp
             ),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            content()
-        }
+            verticalAlignment = Alignment.CenterVertically,
+            content = content
+        )
     }
 }
 
@@ -1200,7 +1458,7 @@ private fun isValidDate(value: String): Boolean {
         }
 
         format.parse(value) != null
-    } catch (e: Exception) {
+    } catch (_: Exception) {
         false
     }
 }

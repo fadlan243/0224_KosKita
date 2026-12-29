@@ -14,6 +14,7 @@ import javax.inject.Singleton
 class PenghuniRepository @Inject constructor(
     private val apiService: ApiService
 ) {
+
     suspend fun getPenghuni(
         search: String? = null
     ): Result<List<PenghuniResponse>> = runCatching {
@@ -46,7 +47,9 @@ class PenghuniRepository @Inject constructor(
         }
     }
 
-    suspend fun deletePenghuni(id: Int): Result<Unit> = runCatching {
+    suspend fun deletePenghuni(
+        id: Int
+    ): Result<Unit> = runCatching {
         val response = apiService.deletePenghuni(id)
 
         if (!response.isSuccessful) {
@@ -85,7 +88,7 @@ class PenghuniRepository @Inject constructor(
             throw Exception(
                 parseErrorMessage(
                     response.errorBody()?.string(),
-                    "Gagal memindahkan penghuni"
+                    "Gagal memindahkan penghuni (${response.code()})"
                 )
             )
         }

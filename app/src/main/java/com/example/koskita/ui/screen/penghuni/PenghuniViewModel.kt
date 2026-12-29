@@ -4,11 +4,11 @@ package com.example.koskita.ui.screen.penghuni
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.koskita.data.remote.ApiService
-import com.example.koskita.data.remote.parseErrorMessage
 import com.example.koskita.data.remote.dto.EditPenghuniRequest
 import com.example.koskita.data.remote.dto.KamarResponse
 import com.example.koskita.data.remote.dto.PenghuniRequest
 import com.example.koskita.data.remote.dto.PenghuniResponse
+import com.example.koskita.data.remote.dto.PindahKamarRequest
 import com.example.koskita.data.remote.dto.TandaiKeluarRequest
 import com.example.koskita.data.remote.dto.UserResponse
 import com.example.koskita.data.repository.PenghuniRepository
@@ -84,7 +84,6 @@ class PenghuniViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val response = apiService.getKamar(status = "Kosong")
-
                 _state.value = _state.value.copy(
                     availableKamar = if (response.isSuccessful) {
                         response.body() ?: emptyList()
@@ -92,7 +91,7 @@ class PenghuniViewModel @Inject constructor(
                         emptyList()
                     }
                 )
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 _state.value = _state.value.copy(
                     availableKamar = emptyList()
                 )
@@ -107,7 +106,6 @@ class PenghuniViewModel @Inject constructor(
                     role = "Penghuni",
                     belumMenempati = true
                 )
-
                 _state.value = _state.value.copy(
                     availableUsers = if (response.isSuccessful) {
                         response.body() ?: emptyList()
@@ -115,7 +113,7 @@ class PenghuniViewModel @Inject constructor(
                         emptyList()
                     }
                 )
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 _state.value = _state.value.copy(
                     availableUsers = emptyList()
                 )
@@ -162,7 +160,8 @@ class PenghuniViewModel @Inject constructor(
     fun updatePenghuni(
         id: Int,
         namaLengkap: String,
-        noHp: String
+        noHp: String,
+        kamarId: Int? = null
     ) {
         viewModelScope.launch {
             _state.value = _state.value.copy(
@@ -175,26 +174,51 @@ class PenghuniViewModel @Inject constructor(
                 val response = apiService.updatePenghuni(
                     id,
                     EditPenghuniRequest(
-                        namaLengkap = namaLengkap.trim().ifBlank { null },
-                        noHp = noHp.trim().ifBlank { null }
+                        namaLengkap = namaLengkap.trim(),
+                        noHp = noHp.trim()
                     )
                 )
 
-                if (response.isSuccessful) {
+                if (!response.isSuccessful) {
                     _state.value = _state.value.copy(
                         isSubmitting = false,
-                        actionSuccess = "Data penghuni berhasil diperbarui"
+                        error = "Gagal memperbarui penghuni (${response.code()})"
                     )
-                    loadPenghuni()
-                } else {
-                    _state.value = _state.value.copy(
-                        isSubmitting = false,
-                        error = parseErrorMessage(
-                            response.errorBody()?.string(),
-                            "Gagal memperbarui penghuni (${response.code()})"
+                    return@launch
+                }
+
+                if (kamarId != null) {
+                    val moveResult = repository.pindahKamar(
+                        id = id,
+                        request = PindahKamarRequest(
+                            kamarId = kamarId
                         )
                     )
+
+                    if (moveResult.isFailure) {
+                        _state.value = _state.value.copy(
+                            isSubmitting = false,
+                            error = moveResult.exceptionOrNull()?.message
+                                ?: "Data diperbarui, tetapi pindah kamar gagal."
+                        )
+                        loadPenghuni()
+                        loadFormOptions()
+                        return@launch
+                    }
                 }
+
+                _state.value = _state.value.copy(
+                    isSubmitting = false,
+                    actionSuccess = if (kamarId != null) {
+                        "Data penghuni dan kamar berhasil diperbarui"
+                    } else {
+                        "Data penghuni berhasil diperbarui"
+                    }
+                )
+
+                loadPenghuni()
+                loadFormOptions()
+
             } catch (e: Exception) {
                 _state.value = _state.value.copy(
                     isSubmitting = false,
@@ -216,8 +240,8 @@ class PenghuniViewModel @Inject constructor(
             )
 
             repository.tandaiKeluar(
-                id = id,
-                request = TandaiKeluarRequest(
+                id,
+                TandaiKeluarRequest(
                     tanggalKeluar = tanggalKeluar
                 )
             ).onSuccess {
