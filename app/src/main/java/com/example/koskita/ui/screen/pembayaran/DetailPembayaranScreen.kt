@@ -36,6 +36,7 @@ fun DetailPembayaranScreen(
         containerColor = DetailBackground,
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0.dp),
                 title = { Text("Detail Pembayaran", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

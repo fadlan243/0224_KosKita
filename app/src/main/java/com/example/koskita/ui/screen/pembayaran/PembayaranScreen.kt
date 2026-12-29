@@ -92,7 +92,6 @@ fun PembayaranScreen(
 
     var searchNama by remember { mutableStateOf("") }
     var filterBulan by remember { mutableStateOf("") }
-    var filterTahun by remember { mutableStateOf("") }
     var filterStatus by remember { mutableStateOf("Semua") }
     var showStatusMenu by remember { mutableStateOf(false) }
 
@@ -102,7 +101,6 @@ fun PembayaranScreen(
         state.data,
         searchNama,
         filterBulan,
-        filterTahun,
         filterStatus,
         isPemilik
     ) {
@@ -114,26 +112,21 @@ fun PembayaranScreen(
             val cocokBulan = !isPemilik || filterBulan.isBlank() ||
                     (bulan != null && item.bulan == bulan)
 
-            val tahun = filterTahun.toIntOrNull()
-            val cocokTahun = !isPemilik || filterTahun.isBlank() ||
-                    (tahun != null && item.tahun == tahun)
 
             val cocokStatus = !isPemilik || filterStatus == "Semua" ||
                     item.status.equals(filterStatus, ignoreCase = true)
 
-            cocokNama && cocokBulan && cocokTahun && cocokStatus
+            cocokNama && cocokBulan && cocokStatus
         }
     }
 
     val adaFilterAktif = searchNama.isNotBlank() ||
             filterBulan.isNotBlank() ||
-            filterTahun.isNotBlank() ||
             filterStatus != "Semua"
 
     fun resetFilter() {
         searchNama = ""
         filterBulan = ""
-        filterTahun = ""
         filterStatus = "Semua"
     }
 
@@ -301,22 +294,6 @@ fun PembayaranScreen(
                                     singleLine = true,
                                     label = { Text("Bulan") },
                                     placeholder = { Text("1-12") },
-                                    shape = RoundedCornerShape(11.dp),
-                                    colors = OutlinedTextFieldDefaults.colors(
-                                        focusedBorderColor = RoyalBlue,
-                                        unfocusedBorderColor = Color(0xFFE2E8F0)
-                                    )
-                                )
-
-                                OutlinedTextField(
-                                    value = filterTahun,
-                                    onValueChange = {
-                                        filterTahun = it.filter(Char::isDigit).take(4)
-                                    },
-                                    modifier = Modifier.weight(1f),
-                                    singleLine = true,
-                                    label = { Text("Tahun") },
-                                    placeholder = { Text("2026") },
                                     shape = RoundedCornerShape(11.dp),
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedBorderColor = RoyalBlue,
