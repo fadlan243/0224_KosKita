@@ -20,6 +20,7 @@ data class ProfilUiState(
     val role: String = "",
     val email: String = "",
     val noHp: String = "",
+    val tanggalMasuk: String = "",
     val nomorKamar: String = "",
     val status: String = "",
     val daftarPenghuni: List<PenghuniResponse> = emptyList(),
@@ -59,17 +60,25 @@ class ProfilViewModel @Inject constructor(
                     userId = userId
                 )
 
+                val tanggalMasuk = profil.daftarPenghuni
+                    .firstOrNull {
+                        it.namaLengkap.equals(profil.nama, ignoreCase = true) ||
+                                it.email.equals(profil.email, ignoreCase = true)
+                    }
+                    ?.let { "" } // ganti dengan nama field DTO jika sudah ada
+                    .orEmpty()
+
                 _uiState.value = ProfilUiState(
                     isLoading = false,
                     nama = profil.nama,
                     role = profil.role,
                     email = profil.email,
                     noHp = profil.noHp,
+                    tanggalMasuk = tanggalMasuk,
                     nomorKamar = profil.nomorKamar,
                     status = profil.status,
                     daftarPenghuni = profil.daftarPenghuni
                 )
-
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
