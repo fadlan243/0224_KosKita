@@ -18,11 +18,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -149,7 +151,7 @@ fun PengumumanScreen(
                 }
             }
 
-            // PENCARIAN
+            // PENCARIAN (REQ-PGM-08: judul atau isi + tombol X hapus teks)
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = {
@@ -174,6 +176,22 @@ fun PengumumanScreen(
                         contentDescription = "Cari",
                         tint = TextMuted
                     )
+                },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(
+                            onClick = {
+                                searchQuery = ""
+                                viewModel.loadPengumuman(null)
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Hapus pencarian",
+                                tint = TextMuted
+                            )
+                        }
+                    }
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
@@ -248,7 +266,12 @@ fun PengumumanScreen(
                     EmptyPengumumanState(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f)
+                            .weight(1f),
+                        isSearching = searchQuery.isNotBlank(),
+                        onResetSearch = {
+                            searchQuery = ""
+                            viewModel.loadPengumuman(null)
+                        }
                     )
                 }
 
@@ -313,12 +336,16 @@ fun PengumumanScreen(
             }
         }
 
-        // SNACKBAR
+        // SNACKBAR (digeser ke atas/kiri agar tidak menutupi tombol +)
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(12.dp)
+                .padding(
+                    start = 16.dp,
+                    end = if (isPemilik) 92.dp else 16.dp,
+                    bottom = 24.dp
+                )
         )
     }
 
@@ -803,7 +830,9 @@ private fun PengumumanLoadingState(
 
 @Composable
 private fun EmptyPengumumanState(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isSearching: Boolean = false,
+    onResetSearch: () -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -821,7 +850,11 @@ private fun EmptyPengumumanState(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.Notifications,
+                    imageVector = if (isSearching) {
+                        Icons.Default.SearchOff
+                    } else {
+                        Icons.Default.Notifications
+                    },
                     contentDescription = null,
                     tint = RoyalBlue,
                     modifier = Modifier.size(38.dp)
@@ -832,7 +865,11 @@ private fun EmptyPengumumanState(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Belum Ada Pengumuman",
+            text = if (isSearching) {
+                "Pengumuman tidak ditemukan"
+            } else {
+                "Belum Ada Pengumuman"
+            },
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
             color = TextDark
@@ -841,10 +878,25 @@ private fun EmptyPengumumanState(
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = "Pengumuman yang dibuat akan muncul di halaman ini.",
+            text = if (isSearching) {
+                "Coba gunakan kata kunci pencarian yang lain."
+            } else {
+                "Pengumuman yang dibuat akan muncul di halaman ini."
+            },
             fontSize = 12.sp,
             color = TextMuted
         )
+
+        if (isSearching) {
+            Spacer(modifier = Modifier.height(12.dp))
+            TextButton(onClick = onResetSearch) {
+                Text(
+                    text = "Reset Pencarian",
+                    color = RoyalBlue,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
     }
 }
 
