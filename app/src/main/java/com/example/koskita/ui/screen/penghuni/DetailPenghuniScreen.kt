@@ -13,7 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,7 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.koskita.data.remote.dto.PenghuniResponse
 import com.example.koskita.ui.components.KosKitaSnackbarHost
-import com.example.koskita.ui.components.showKosKitaSnackbar
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -33,7 +32,6 @@ private val DetailNavy = Color(0xFF0D2C54)
 private val DetailBackground = Color(0xFFF4F7FC)
 private val DetailBlue = Color(0xFF2563EB)
 private val DetailOrange = Color(0xFFD97706)
-private val DetailRed = Color(0xFFDC2626)
 
 @Composable
 fun DetailPenghuniScreen(
@@ -46,7 +44,6 @@ fun DetailPenghuniScreen(
     jumlahKeluhan: Int = 0
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     var showContent by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { showContent = true }
@@ -80,7 +77,6 @@ fun DetailPenghuniScreen(
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Bar kembali ringan di bawah KosKitaTopBar
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -100,7 +96,6 @@ fun DetailPenghuniScreen(
                     )
                 }
 
-                // Header Gradient Card + Harga Kamar (Poin 11)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -193,7 +188,6 @@ fun DetailPenghuniScreen(
                     }
                 }
 
-                // Informasi Penghuni
                 Text(
                     text = "Informasi Penghuni",
                     style = MaterialTheme.typography.titleMedium,
@@ -223,7 +217,6 @@ fun DetailPenghuniScreen(
                     }
                 }
 
-                // Riwayat Terkait (Poin 13: Pembayaran & Keluhan)
                 Text(
                     text = "Riwayat Terkait",
                     style = MaterialTheme.typography.titleMedium,
@@ -251,18 +244,9 @@ fun DetailPenghuniScreen(
                                 color = DetailBackground
                             ) {
                                 Column(modifier = Modifier.padding(14.dp)) {
-                                    Text(
-                                        text = "Pembayaran",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = Color(0xFF64748B)
-                                    )
+                                    Text("Pembayaran", style = MaterialTheme.typography.labelMedium, color = Color(0xFF64748B))
                                     Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        text = "$jumlahPembayaran Transaksi",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = DetailBlue
-                                    )
+                                    Text("$jumlahPembayaran Transaksi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = DetailBlue)
                                 }
                             }
 
@@ -272,18 +256,9 @@ fun DetailPenghuniScreen(
                                 color = DetailBackground
                             ) {
                                 Column(modifier = Modifier.padding(14.dp)) {
-                                    Text(
-                                        text = "Keluhan",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = Color(0xFF64748B)
-                                    )
+                                    Text("Keluhan", style = MaterialTheme.typography.labelMedium, color = Color(0xFF64748B))
                                     Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        text = "$jumlahKeluhan Laporan",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = DetailNavy
-                                    )
+                                    Text("$jumlahKeluhan Laporan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = DetailNavy)
                                 }
                             }
                         }
@@ -296,7 +271,6 @@ fun DetailPenghuniScreen(
                     }
                 }
 
-                // Tombol Aksi (Poin 12: "Edit Penghuni")
                 Button(
                     onClick = onEdit,
                     modifier = Modifier.fillMaxWidth().height(50.dp),
@@ -324,25 +298,6 @@ fun DetailPenghuniScreen(
                     }
                 }
 
-                Button(
-                    onClick = {
-                        scope.showKosKitaSnackbar(
-                            snackbarHostState,
-                            "Gunakan aksi Tandai Keluar agar riwayat tetap tersimpan."
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFFFEE2E2),
-                        contentColor = DetailRed
-                    )
-                ) {
-                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Hapus Data Penghuni", fontWeight = FontWeight.Bold)
-                }
-
                 Spacer(Modifier.height(12.dp))
             }
         }
@@ -356,16 +311,7 @@ private fun DetailRow(label: String, value: String) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = Color(0xFF64748B)
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = DetailNavy
-        )
+        Text(text = label, style = MaterialTheme.typography.bodySmall, color = Color(0xFF64748B))
+        Text(text = value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = DetailNavy)
     }
 }
