@@ -1,10 +1,20 @@
 package com.example.koskita.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
@@ -15,9 +25,9 @@ import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Report
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Divider
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +36,7 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -40,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,7 +61,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-
 import com.example.koskita.ui.screen.home.HomeScreen
 import com.example.koskita.ui.screen.kamar.DetailKamarScreen
 import com.example.koskita.ui.screen.kamar.KamarScreen
@@ -58,7 +69,6 @@ import com.example.koskita.ui.screen.pembayaran.PembayaranScreen
 import com.example.koskita.ui.screen.penghuni.PenghuniScreen
 import com.example.koskita.ui.screen.pengumuman.PengumumanScreen
 import com.example.koskita.ui.screen.profil.ProfilScreen
-
 import kotlinx.coroutines.launch
 
 private val DeepNavy = Color(0xFF0D2C54)
@@ -132,6 +142,17 @@ fun MainScreenWithSidebar(
         else -> "KosKita"
     }
 
+    val currentEyebrow = when {
+        currentRoute == "beranda" && isPemilik -> "KosKita · Pemilik"
+        currentRoute == "beranda" -> "KosKita · Penghuni"
+        currentRoute.startsWith("detail_kamar/") || currentRoute == "kamar" -> "KosKita · Manajemen"
+        currentRoute == "penghuni" -> "KosKita · Manajemen"
+        currentRoute == "pembayaran" -> "KosKita · Keuangan"
+        currentRoute == "keluhan" -> "KosKita · Layanan"
+        currentRoute == "pengumuman" -> "KosKita · Informasi"
+        else -> "KosKita"
+    }
+
     val showBackButton =
         currentRoute != "beranda" &&
                 !currentRoute.startsWith("detail_kamar/")
@@ -139,12 +160,14 @@ fun MainScreenWithSidebar(
     ModalNavigationDrawer(
         drawerState = drawerState,
         gesturesEnabled = true,
+        scrimColor = DeepNavy.copy(alpha = 0.45f),
         drawerContent = {
             ModalDrawerSheet(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(0.82f),
-                drawerContainerColor = White
+                drawerContainerColor = White,
+                drawerShape = RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp)
             ) {
                 Column(
                     modifier = Modifier
@@ -207,6 +230,14 @@ fun MainScreenWithSidebar(
                             currentRoute == item.route ||
                                     (item.route == "kamar" && currentRoute.startsWith("detail_kamar/"))
 
+                        val interactionSource = remember { MutableInteractionSource() }
+                        val isPressed by interactionSource.collectIsPressedAsState()
+                        val itemScale by animateFloatAsState(
+                            targetValue = if (isPressed) 0.97f else 1f,
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            label = "drawerItemScale"
+                        )
+
                         NavigationDrawerItem(
                             label = {
                                 Text(
@@ -218,6 +249,7 @@ fun MainScreenWithSidebar(
                             icon = {
                                 Icon(imageVector = item.icon, contentDescription = item.title)
                             },
+                            interactionSource = interactionSource,
                             onClick = {
                                 scope.launch { drawerState.close() }
                                 navController.navigate(item.route) {
@@ -234,12 +266,17 @@ fun MainScreenWithSidebar(
                                 unselectedTextColor = Color.DarkGray
                             ),
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.padding(vertical = 3.dp)
+                            modifier = Modifier
+                                .padding(vertical = 3.dp)
+                                .graphicsLayer {
+                                    scaleX = itemScale
+                                    scaleY = itemScale
+                                }
                         )
                     }
                 }
 
-                Divider(
+                HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 16.dp),
                     color = Color(0xFFE5E7EB)
                 )
@@ -266,39 +303,13 @@ fun MainScreenWithSidebar(
         Scaffold(
             containerColor = BackgroundColor,
             topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = currentTitle,
-                            color = White,
-                            fontWeight = FontWeight.Bold
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(
-                                imageVector = Icons.Default.Menu,
-                                contentDescription = "Buka Menu",
-                                tint = White
-                            )
-                        }
-                    },
-                    actions = {
-                        if (showBackButton) {
-                            IconButton(onClick = { backToDashboard() }) {
-                                Icon(
-                                    imageVector = Icons.Default.ArrowBack,
-                                    contentDescription = "Kembali ke Dashboard",
-                                    tint = White
-                                )
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = DeepNavy,
-                        titleContentColor = White,
-                        navigationIconContentColor = White
-                    )
+                KosKitaTopBar(
+                    eyebrow = currentEyebrow,
+                    title = currentTitle,
+                    roleLabel = if (isPemilik) "Mode: Pemilik" else "Mode: Penghuni",
+                    showBackButton = showBackButton,
+                    onMenuClick = { scope.launch { drawerState.open() } },
+                    onBackClick = { backToDashboard() }
                 )
             }
         ) { innerPadding ->
@@ -307,18 +318,46 @@ fun MainScreenWithSidebar(
                 startDestination = "beranda",
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
+                    .padding(
+                        top = (innerPadding.calculateTopPadding() - 8.dp).coerceAtLeast(0.dp),
+                        bottom = innerPadding.calculateBottomPadding()
+                    ),
+                enterTransition = {
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                        animationSpec = tween(260)
+                    ) + fadeIn(tween(260))
+                },
+                exitTransition = {
+                    slideOutOfContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                        animationSpec = tween(260)
+                    ) + fadeOut(tween(180))
+                },
+                popEnterTransition = {
+                    slideIntoContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                        animationSpec = tween(260)
+                    ) + fadeIn(tween(260))
+                },
+                popExitTransition = {
+                    slideOutOfContainer(
+                        towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                        animationSpec = tween(260)
+                    ) + fadeOut(tween(180))
+                }
             ) {
                 composable("beranda") {
                     HomeScreen(
                         role = role,
                         onLogout = onLogout,
-                        onShowAllPengumuman = {
-                            navController.navigate("pengumuman") { launchSingleTop = true }
-                        },
-                        onShowKamar = {
-                            navController.navigate("kamar") { launchSingleTop = true }
-                        }
+                        onShowAllPengumuman = { navController.navigate("pengumuman") { launchSingleTop = true } },
+                        onShowKamar = { navController.navigate("kamar") { launchSingleTop = true } },
+                        onNavigateToKeluhan = { navController.navigate("keluhan") { launchSingleTop = true } },
+                        onNavigateToTambahKamar = { navController.navigate("kamar") { launchSingleTop = true } },
+                        onNavigateToTambahPenghuni = { navController.navigate("penghuni") { launchSingleTop = true } },
+                        onNavigateToTambahPembayaran = { navController.navigate("pembayaran") { launchSingleTop = true } },
+                        onNavigateToTambahPengumuman = { navController.navigate("pengumuman") { launchSingleTop = true } }
                     )
                 }
 
@@ -385,4 +424,81 @@ fun MainScreenWithSidebar(
             }
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun KosKitaTopBar(
+    eyebrow: String,
+    title: String,
+    roleLabel: String,
+    showBackButton: Boolean,
+    onMenuClick: () -> Unit,
+    onBackClick: () -> Unit
+) {
+    TopAppBar(
+        windowInsets = WindowInsets.statusBars,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = DeepNavy,
+            titleContentColor = White,
+            navigationIconContentColor = White
+        ),
+        navigationIcon = {
+            Surface(
+                modifier = Modifier
+                    .padding(start = 12.dp)
+                    .size(40.dp),
+                shape = CircleShape,
+                color = White.copy(alpha = 0.14f)
+            ) {
+                IconButton(onClick = onMenuClick) {
+                    Icon(
+                        imageVector = Icons.Default.Menu,
+                        contentDescription = "Buka Menu",
+                        tint = White
+                    )
+                }
+            }
+        },
+        title = {
+            Column(modifier = Modifier.padding(start = 6.dp)) {
+                Text(
+                    text = eyebrow,
+                    color = White.copy(alpha = 0.78f),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = title,
+                    color = White,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        },
+        actions = {
+            if (showBackButton) {
+                IconButton(onClick = onBackClick) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Kembali ke Dashboard",
+                        tint = White
+                    )
+                }
+            }
+            Surface(
+                modifier = Modifier.padding(end = 12.dp),
+                shape = RoundedCornerShape(999.dp),
+                color = RoyalBlue
+            ) {
+                Text(
+                    text = roleLabel,
+                    color = White,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
+        }
+    )
 }
