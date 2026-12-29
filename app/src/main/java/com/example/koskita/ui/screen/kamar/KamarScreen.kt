@@ -478,10 +478,8 @@ private fun KamarCard(
                 .pointerInput(kamar.id) {
                     detectHorizontalDragGestures(
                         onHorizontalDrag = { _, dragAmount ->
-                            if (isPemilik) {
-                                if (dragAmount < -8f) revealed = true
-                                else if (dragAmount > 8f) revealed = false
-                            }
+                            if (dragAmount < -8f) revealed = true
+                            else if (dragAmount > 8f) revealed = false
                         }
                     )
                 }
@@ -575,14 +573,10 @@ private fun KamarCard(
                     }
 
                     Text(
-                        if (isPemilik) {
-                            if (revealed) {
-                                "Geser kembali atau pilih tindakan"
-                            } else {
-                                "Geser ke kiri untuk tindakan"
-                            }
+                        if (revealed) {
+                            "Geser kembali atau pilih tindakan"
                         } else {
-                            "Ketuk untuk melihat detail kamar"
+                            "Geser ke kiri untuk tindakan atau ketuk untuk detail"
                         },
                         color = Color.Gray,
                         style = MaterialTheme.typography.labelSmall
@@ -591,7 +585,7 @@ private fun KamarCard(
             }
         }
 
-        AnimatedVisibility(visible = revealed && isPemilik) {
+        AnimatedVisibility(visible = revealed) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -603,24 +597,35 @@ private fun KamarCard(
                     RoyalBlue,
                     Icons.Default.Visibility,
                     Modifier.weight(1f),
-                    onDetail
+                    onClick = {
+                        revealed = false
+                        onDetail()
+                    }
                 )
 
-                ActionButton(
-                    "Edit",
-                    RoyalGold,
-                    Icons.Default.Edit,
-                    Modifier.weight(1f),
-                    onEdit
-                )
+                if (isPemilik) {
+                    ActionButton(
+                        "Edit",
+                        RoyalGold,
+                        Icons.Default.Edit,
+                        Modifier.weight(1f),
+                        onClick = {
+                            revealed = false
+                            onEdit()
+                        }
+                    )
 
-                ActionButton(
-                    "Hapus",
-                    DangerRed,
-                    Icons.Default.Delete,
-                    Modifier.weight(1f),
-                    onDelete
-                )
+                    ActionButton(
+                        "Hapus",
+                        DangerRed,
+                        Icons.Default.Delete,
+                        Modifier.weight(1f),
+                        onClick = {
+                            revealed = false
+                            onDelete()
+                        }
+                    )
+                }
             }
         }
     }
