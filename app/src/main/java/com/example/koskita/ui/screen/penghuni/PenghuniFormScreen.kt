@@ -43,18 +43,16 @@ fun PenghuniFormScreen(
     isSubmitting: Boolean,
     onBack: () -> Unit,
     onCreate: (userId: Int, kamarId: Int, noHp: String, tanggalMasuk: String) -> Unit,
-    onUpdate: (namaLengkap: String, noHp: String, kamarId: Int?) -> Unit
+    onUpdate: (namaLengkap: String, noHp: String) -> Unit
 ) {
     val isEdit = editing != null
 
-    // State Tambah
     var selectedUserId by remember { mutableStateOf<Int?>(null) }
-    var selectedKamarId by remember(editing) { mutableStateOf<Int?>(null) }
+    var selectedKamarId by remember { mutableStateOf<Int?>(null) }
     var tanggalMasuk by remember {
         mutableStateOf(SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()))
     }
 
-    // State Edit / Bersama
     var nama by remember(editing) { mutableStateOf(editing?.namaLengkap ?: "") }
     var noHp by remember(editing) { mutableStateOf(editing?.noHp ?: "") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -67,17 +65,9 @@ fun PenghuniFormScreen(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Bar Kembali + Judul
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, enabled = !isSubmitting) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Kembali",
-                    tint = PFormNavy
-                )
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali", tint = PFormNavy)
             }
             Text(
                 text = if (isEdit) "Edit Penghuni" else "Tambah Penghuni Baru",
@@ -87,74 +77,21 @@ fun PenghuniFormScreen(
             )
         }
 
-        // Segmented Indicator: Tambah Baru | Edit Penghuni
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            color = Color(0xFFE8EDF5)
-        ) {
-            Row(modifier = Modifier.padding(4.dp)) {
-                Surface(
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (!isEdit) PFormBlue else Color.Transparent
-                ) {
-                    Box(modifier = Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "Tambah Baru",
-                            color = if (!isEdit) Color.White else Color(0xFF475569),
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                }
-                Surface(
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (isEdit) PFormBlue else Color.Transparent
-                ) {
-                    Box(modifier = Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "Edit Penghuni",
-                            color = if (isEdit) Color.White else Color(0xFF475569),
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
-                }
-            }
-        }
-
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = Color.White),
             elevation = CardDefaults.cardElevation(2.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 if (!isEdit) {
-                    // MODE TAMBAH
-                    Text(
-                        text = "Akun Penghuni *",
-                        color = PFormNavy,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.labelLarge
-                    )
+                    Text("Akun Penghuni *", color = PFormNavy, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
                     if (availableUsers.isEmpty()) {
                         NoticeBox("Tidak ada akun Penghuni yang tersedia.")
                     } else {
                         availableUsers.forEach { user ->
-                            OptionCard(
-                                selected = selectedUserId == user.id,
-                                onClick = { selectedUserId = user.id; error = null }
-                            ) {
-                                RadioButton(
-                                    selected = selectedUserId == user.id,
-                                    onClick = { selectedUserId = user.id; error = null }
-                                )
+                            OptionCard(selected = selectedUserId == user.id, onClick = { selectedUserId = user.id; error = null }) {
+                                RadioButton(selected = selectedUserId == user.id, onClick = { selectedUserId = user.id; error = null })
                                 Column(Modifier.weight(1f)) {
                                     Text(user.nama, fontWeight = FontWeight.SemiBold, color = PFormNavy)
                                     Text(user.email, style = MaterialTheme.typography.bodySmall, color = PFormMuted)
@@ -185,24 +122,13 @@ fun PenghuniFormScreen(
                         colors = penghuniFieldColors()
                     )
 
-                    Text(
-                        text = "Pilih Kamar Kosong *",
-                        color = PFormNavy,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.labelLarge
-                    )
+                    Text("Pilih Kamar Kosong *", color = PFormNavy, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
                     if (availableKamar.isEmpty()) {
                         NoticeBox("Tidak ada kamar Kosong yang tersedia.")
                     } else {
                         availableKamar.forEach { kamar ->
-                            OptionCard(
-                                selected = selectedKamarId == kamar.id,
-                                onClick = { selectedKamarId = kamar.id; error = null }
-                            ) {
-                                RadioButton(
-                                    selected = selectedKamarId == kamar.id,
-                                    onClick = { selectedKamarId = kamar.id; error = null }
-                                )
+                            OptionCard(selected = selectedKamarId == kamar.id, onClick = { selectedKamarId = kamar.id; error = null }) {
+                                RadioButton(selected = selectedKamarId == kamar.id, onClick = { selectedKamarId = kamar.id; error = null })
                                 Column(Modifier.weight(1f)) {
                                     Text("Kamar ${kamar.nomorKamar}", fontWeight = FontWeight.SemiBold, color = PFormNavy)
                                     Text(kamar.tipe, style = MaterialTheme.typography.bodySmall, color = PFormMuted)
@@ -212,7 +138,6 @@ fun PenghuniFormScreen(
                         }
                     }
                 } else {
-                    // MODE EDIT
                     OutlinedTextField(
                         value = nama,
                         onValueChange = { nama = it; error = null },
@@ -233,68 +158,17 @@ fun PenghuniFormScreen(
                         shape = RoundedCornerShape(14.dp),
                         colors = penghuniFieldColors()
                     )
-
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color(0xFFDBEAFE).copy(alpha = 0.7f)
-                    ) {
-                        Text(
-                            text = "Jika pindah ke kamar kosong baru, kamar asal (${editing!!.nomorKamar}) menjadi Kosong dan kamar tujuan menjadi Terisi.",
-                            modifier = Modifier.padding(12.dp),
-                            color = PFormNavy,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-
-                    Text(
-                        text = "Pindah ke Kamar (Opsional)",
-                        color = PFormNavy,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    if (availableKamar.isEmpty()) {
-                        NoticeBox("Belum ada kamar kosong yang tersedia.")
-                    } else {
-                        availableKamar.forEach { kamar ->
-                            OptionCard(
-                                selected = selectedKamarId == kamar.id,
-                                onClick = {
-                                    selectedKamarId = if (selectedKamarId == kamar.id) null else kamar.id
-                                    error = null
-                                }
-                            ) {
-                                RadioButton(
-                                    selected = selectedKamarId == kamar.id,
-                                    onClick = {
-                                        selectedKamarId = if (selectedKamarId == kamar.id) null else kamar.id
-                                        error = null
-                                    }
-                                )
-                                Column(Modifier.weight(1f)) {
-                                    Text("Kamar ${kamar.nomorKamar}", fontWeight = FontWeight.SemiBold, color = PFormNavy)
-                                    Text(kamar.tipe, style = MaterialTheme.typography.bodySmall, color = PFormMuted)
-                                }
-                                Text("Kosong", color = PFormGreen, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
                 }
 
                 AnimatedVisibility(error != null) {
                     Text(error.orEmpty(), color = PFormRed, style = MaterialTheme.typography.bodySmall)
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
                         onClick = onBack,
                         enabled = !isSubmitting,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
+                        modifier = Modifier.weight(1f).height(48.dp),
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, PFormBorder)
                     ) {
@@ -319,22 +193,16 @@ fun PenghuniFormScreen(
                                 when {
                                     nama.isBlank() -> error = "Nama lengkap wajib diisi."
                                     noHp.isBlank() -> error = "Nomor HP wajib diisi."
-                                    else -> onUpdate(nama.trim(), noHp.trim(), selectedKamarId)
+                                    else -> onUpdate(nama.trim(), noHp.trim())
                                 }
                             }
                         },
-                        modifier = Modifier
-                            .weight(1.3f)
-                            .height(48.dp),
+                        modifier = Modifier.weight(1.3f).height(48.dp),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = PFormBlue)
                     ) {
                         if (isSubmitting) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = Color.White
-                            )
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
                         } else {
                             Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -344,41 +212,25 @@ fun PenghuniFormScreen(
                 }
             }
         }
-
-        Spacer(Modifier.height(16.dp))
     }
 }
 
 @Composable
 private fun NoticeBox(text: String) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = PFormRed.copy(alpha = 0.08f)
-    ) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), color = PFormRed.copy(alpha = 0.08f)) {
         Text(text, modifier = Modifier.padding(12.dp), color = PFormRed, style = MaterialTheme.typography.bodySmall)
     }
 }
 
 @Composable
-private fun OptionCard(
-    selected: Boolean,
-    onClick: () -> Unit,
-    content: @Composable RowScope.() -> Unit
-) {
+private fun OptionCard(selected: Boolean, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(13.dp),
         color = if (selected) PFormBlue.copy(alpha = 0.07f) else Color.White,
         border = BorderStroke(1.dp, if (selected) PFormBlue else PFormBorder)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            content = content
-        )
+        Row(modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, content = content)
     }
 }
 
@@ -395,8 +247,7 @@ private fun penghuniFieldColors() = OutlinedTextFieldDefaults.colors(
 )
 
 private fun isValidDateFormat(value: String): Boolean = try {
-    val format = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).apply { isLenient = false }
-    format.parse(value) != null
+    SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).apply { isLenient = false }.parse(value) != null
 } catch (_: Exception) {
     false
 }
