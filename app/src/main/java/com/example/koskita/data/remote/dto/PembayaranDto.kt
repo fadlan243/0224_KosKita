@@ -35,3 +35,11 @@ data class UpdatePembayaranRequest(
     val tahun: Int,
     val jumlah: Double
 )
+
+@Serializable
+data class CreatePembayaranRequest(
+    val penghuniId: Int,
+    val bulan: Int,
+    val tahun: Int,
+    val jumlah: Double
+)

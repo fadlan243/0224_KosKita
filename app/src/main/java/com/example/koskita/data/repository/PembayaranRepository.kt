@@ -1,9 +1,12 @@
+
 package com.example.koskita.data.repository
 
 import com.example.koskita.data.remote.ApiService
+import com.example.koskita.data.remote.dto.CreatePembayaranRequest
 import com.example.koskita.data.remote.parseErrorMessage
 import com.example.koskita.data.remote.dto.GenerateTagihanRequest
 import com.example.koskita.data.remote.dto.PembayaranResponse
+import com.example.koskita.data.remote.dto.UpdatePembayaranRequest
 import com.example.koskita.data.remote.dto.VerifyRequest
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -27,6 +30,34 @@ class PembayaranRepository @Inject constructor(
                     parseErrorMessage(
                         response.errorBody()?.string(),
                         "Gagal mengambil data pembayaran (${response.code()})"
+                    )
+                )
+            }
+        }
+
+    suspend fun searchPembayaran(
+        nama: String? = null,
+        bulan: Int? = null,
+        tahun: Int? = null,
+        status: String? = null
+    ): Result<List<PembayaranResponse>> =
+        runCatching {
+            val response = apiService.searchPembayaran(
+                nama = nama?.takeIf { it.isNotBlank() },
+                bulan = bulan,
+                tahun = tahun,
+                status = status?.takeIf {
+                    it.isNotBlank() && it != "Semua"
+                }
+            )
+
+            if (response.isSuccessful) {
+                response.body() ?: emptyList()
+            } else {
+                throw Exception(
+                    parseErrorMessage(
+                        response.errorBody()?.string(),
+                        "Gagal mencari pembayaran (${response.code()})"
                     )
                 )
             }
@@ -118,6 +149,56 @@ class PembayaranRepository @Inject constructor(
                 parseErrorMessage(
                     response.errorBody()?.string(),
                     "Gagal menghapus tagihan (${response.code()})"
+                )
+            )
+        }
+    }
+
+    suspend fun updatePembayaran(
+        id: Int,
+        bulan: Int,
+        tahun: Int,
+        jumlah: Double
+    ): Result<Unit> = runCatching {
+        val response = apiService.updatePembayaran(
+            id = id,
+            request = UpdatePembayaranRequest(
+                bulan = bulan,
+                tahun = tahun,
+                jumlah = jumlah
+            )
+        )
+
+        if (!response.isSuccessful) {
+            throw Exception(
+                parseErrorMessage(
+                    response.errorBody()?.string(),
+                    "Gagal mengubah tagihan (${response.code()})"
+                )
+            )
+        }
+    }
+
+    suspend fun createPembayaran(
+        penghuniId: Int,
+        bulan: Int,
+        tahun: Int,
+        jumlah: Double
+    ): Result<Unit> = runCatching {
+        val response = apiService.createPembayaran(
+            CreatePembayaranRequest(
+                penghuniId = penghuniId,
+                bulan = bulan,
+                tahun = tahun,
+                jumlah = jumlah
+            )
+        )
+
+        if (!response.isSuccessful) {
+            throw Exception(
+                parseErrorMessage(
+                    response.errorBody()?.string(),
+                    "Gagal membuat tagihan (${response.code()})"
                 )
             )
         }
