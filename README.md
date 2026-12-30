@@ -79,7 +79,7 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum dikerjakan
 | CRUDS Keluhan | ✅ Selesai | 30/12/2026 |
 | CRUDS Pengumuman | ✅ Selesai | 30/12/2026 |
 | Dashboard Pemilik dan Penghuni | ✅ Selesai | 30/12/2026 |
-| Profil Pemilik dan Penghuni | 🚧 Tampilan & logout selesai; mapping `tanggalMasuk` DTO belum | 30/12/2026 |
+| Profil Pemilik dan Penghuni | ✅ Selesai | 30/12/2026 |
 | File Storage foto kamar | ✅ Selesai | 30/12/2026 |
 | Komponen animasi UI | ✅ Selesai | 30/12/2026 |
 | Pengujian integrasi dan kesesuaian SRS | ✅ Selesai | 30/12/2026 |
