@@ -69,7 +69,7 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum dikerjakan
 | Setup project, tema, dan dependensi | ✅ Selesai | 13/12/2026 |
 | Login dan Register (UI dan API) | ✅ Selesai | 22/12/2026 |
 | JWT: penyimpanan token dan penyisipan token pada request | ✅ Selesai | 22/12/2026 |
-| JWT: logout ke server & refresh token otomatis | ✅ | 30/12/2026 |
+| JWT: logout ke server & refresh token otomatis | ✅ Selesai | 30/12/2026 |
 | Role-based UI Pemilik dan Penghuni | ✅ Selesai | 13/12/2026 |
 | Navigation Compose dan SideNavBar | ✅ Selesai | 30/12/2026 |
 | CRUDS Kamar | ✅ Selesai | 30/12/2026 |
