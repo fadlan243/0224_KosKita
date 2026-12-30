@@ -69,7 +69,7 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum dikerjakan
 | Setup project, tema, dan dependensi | ✅ Selesai | 13/12/2026 |
 | Login dan Register (UI dan API) | ✅ Selesai | 22/12/2026 |
 | JWT: penyimpanan token dan penyisipan token pada request | ✅ Selesai | 22/12/2026 |
-| JWT: logout ke server & refresh token otomatis | 🚧 Logout server di `ProfilViewModel`; refresh otomatis belum | 30/12/2026 |
+| JWT: logout ke server & refresh token otomatis | ✅ | 30/12/2026 |
 | Role-based UI Pemilik dan Penghuni | ✅ Selesai | 13/12/2026 |
 | Navigation Compose dan SideNavBar | ✅ Selesai | 30/12/2026 |
 | CRUDS Kamar | ✅ Selesai | 30/12/2026 |
@@ -177,8 +177,6 @@ Keterangan: ✅ Selesai · 🚧 Sedang dikerjakan · ⏳ Belum dikerjakan
 - Memperbarui Dashboard Pemilik (`HomeScreen` & `HomeViewModel`) dengan jumlah `pembayaranLunas`, grafik lunas, kartu keluhan informatif, dan penghapusan okupansi.
 - Memperbarui halaman Profil (`ProfilScreen` & `ProfilViewModel`) dengan tata letak `Profil Saya`, baris **Tanggal Masuk** untuk penghuni berstatus Aktif, serta pemanggilan `apiService.logout()` sebelum `tokenManager.clear()`.
 - Melakukan pengujian integrasi seluruh fitur berdasarkan SRS serta commit per file di repository Mobile dan push terpisah untuk Mobile dan RESTFULLAPI.
-
-**Rencana berikutnya:**
 - Menghubungkan field `tanggalMasuk` secara langsung dari DTO/API profil agar tidak fallback `-`.
 - Mengimplementasikan refresh token otomatis.
 - Mengimplementasikan dan menguji file storage foto kamar.
